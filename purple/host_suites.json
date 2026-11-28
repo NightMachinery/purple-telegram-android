@@ -681,7 +681,8 @@
         "reviewer-early-end-reboot:LINE END at wall105000 before scheduled deadline110000; recordedEndWall=105000 resetAtActualENDplus1h=true count=0": "PASS",
         "actual-account-background:ACCOUNT_FOCUS_RECOVERY_CHECKS": 24,
         "actual-account-lock:ACCOUNT_LOCK_RECOVERY_CHECKS": 16,
-        "actual-account-end-button:ACCOUNT_END_BUTTON_CHECKS": 26
+        "actual-account-end-button:ACCOUNT_END_BUTTON_CHECKS": 26,
+        "actual-timed-override:TIMED_OVERRIDE_CHECKS": 54
       }
     },
     {
@@ -867,7 +868,8 @@
         "reviewer-early-end-reboot:LINE END at wall105000 before scheduled deadline110000; recordedEndWall=105000 resetAtActualENDplus1h=true count=0": "PASS",
         "actual-account-background:ACCOUNT_FOCUS_RECOVERY_CHECKS": 24,
         "actual-account-lock:ACCOUNT_LOCK_RECOVERY_CHECKS": 16,
-        "actual-account-end-button:ACCOUNT_END_BUTTON_CHECKS": 26
+        "actual-account-end-button:ACCOUNT_END_BUTTON_CHECKS": 26,
+        "actual-timed-override:TIMED_OVERRIDE_CHECKS": 54
       }
     },
     {

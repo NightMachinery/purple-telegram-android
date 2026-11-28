@@ -66,7 +66,8 @@ run('actual-gate-javac', [compiler, '-source', '8', '-target', '8', '-proc:none'
 for name, entry_point in (
         ('actual-account-background', 'AccountFocusRecoveryCases'),
         ('actual-account-lock', 'AccountLockRecoveryCases'),
-        ('actual-account-end-button', 'AccountEndButtonCases')):
+        ('actual-account-end-button', 'AccountEndButtonCases'),
+        ('actual-timed-override', 'TimedOverrideCases')):
     run(name, [
         compiler.with_name('java'), '-Xcheck:jni', '-Xmx512m',
         '-Djava.library.path=' + str(a.library.parent),

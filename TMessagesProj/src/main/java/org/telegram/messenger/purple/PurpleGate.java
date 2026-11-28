@@ -1480,11 +1480,10 @@ public final class PurpleGate {
         if (DialogObject.isFolderDialogId(dialogId)) {
             return false;
         }
-        // An "until" decision outranks the preset here too. Notify lifts the
-        // preset's mute and only the preset's - the caller still combines this
-        // with the user's own mute, so a chat muted by hand stays muted, which
-        // is the rule this whole path is built on.
+        // Show and Notify lift Work Mode suppression. The caller still applies
+        // Telegram's normal notification settings, including a manual mute.
         switch (byHand(currentAccount, dialogId, false)) {
+        case PurpleCore.OVERRIDE_SHOW:
         case PurpleCore.OVERRIDE_NOTIFY: return false;
         case PurpleCore.OVERRIDE_HIDE: return true;
         default: break;
@@ -1882,11 +1881,11 @@ public final class PurpleGate {
                 // hooks were in place and the chat list, which is the only
                 // caller that matters, went straight past them.
                 final int hand = byHand(currentAccount, dialog.id, false);
-                if (hand == PurpleCore.OVERRIDE_NOTIFY) {
-                    // Notified on purpose, for a while.
-                } else if (hand == PurpleCore.OVERRIDE_HIDE
-                        || (packed & PurpleCore.NOTIFY_BIT) == 0
-                        || silencedByFolder(currentAccount, dialog.id)) {
+                if (hand != PurpleCore.OVERRIDE_SHOW
+                        && hand != PurpleCore.OVERRIDE_NOTIFY
+                        && (hand == PurpleCore.OVERRIDE_HIDE
+                            || (packed & PurpleCore.NOTIFY_BIT) == 0
+                            || silencedByFolder(currentAccount, dialog.id))) {
                     ++silenced;
                 }
 

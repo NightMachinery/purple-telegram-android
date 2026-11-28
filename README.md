@@ -870,6 +870,12 @@ file; New list explicitly creates a live definition. The refresh after a tick
 or a new list also keeps zero rows while filtering continues. Opening the box
 does not select Normal. Under Normal with no live lists, the entry is omitted.
 
+**Show until** lets a chat through Work Mode's visibility and notification rules
+for the selected time. Telegram's own mute setting still applies. The decision
+is stored on the device and resumes after an app restart for the preset in
+which it was made. **Notify until** lifts Work Mode notification suppression on
+its own, while **Hide until** takes the chat out of view and silences it.
+
 When the box cannot write, it still shows the chat's lists, dimmed and
 read-only, from the files the running preset uses. The commonest cause is a
 phone with two or more accounts where no account has been chosen yet to own
