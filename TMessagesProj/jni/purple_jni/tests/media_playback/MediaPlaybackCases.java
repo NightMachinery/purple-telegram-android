@@ -43,6 +43,10 @@ public final class MediaPlaybackCases {
             queue();
             System.out.println("MEDIA_QUEUE_CHECKS=" + checks);
             break;
+        case "pipsize":
+            pipSize();
+            System.out.println("MEDIA_PIP_SIZE_CHECKS=" + checks);
+            break;
         case "pip":
             pip();
             System.out.println("MEDIA_PIP_CHECKS=" + checks);
@@ -115,6 +119,37 @@ public final class MediaPlaybackCases {
         if (PurpleMediaRestart.imageTapCounts(true, buttonState)) recorded++;
         if (buttonState != -1 && PurpleMediaRestart.buttonCounts(true, buttonState)) recorded++;
         return recorded;
+    }
+
+    static void pipSize() {
+        PurpleRoundPipGeometry portrait = new PurpleRoundPipGeometry(1080, 2200, 150, 30, 648, 0);
+        check(portrait.diameter == 648, "default matches the chat bubble");
+        check(portrait.padding == 16, "padding scales from the stock player");
+        check(portrait.position(true, 0, 0) == 30, "keep the left margin");
+        check(portrait.position(false, 0, 0) == 180, "leave room for the action bar");
+        check(portrait.position(true, 1, 0) + portrait.windowSize == 1050, "keep the right margin");
+        check(portrait.position(false, 1, 0) + portrait.windowSize == 2170, "keep the bottom margin");
+        PurpleRoundPipGeometry small = new PurpleRoundPipGeometry(1080, 2200, 150, 30, 648, 30);
+        check(small.diameter == 324, "30 percent of the short side");
+        PurpleRoundPipGeometry landscape = new PurpleRoundPipGeometry(2200, 1080, 150, 30, 648, 90);
+        check(landscape.diameter < 972, "clamp the large round in landscape");
+        check(landscape.windowSize + 150 + 60 <= 1080, "reserve margins and action bar");
+        check(landscape.diameter > 648, "the clamped large setting is larger than the default");
+        for (PurpleRoundPipGeometry geometry : new PurpleRoundPipGeometry[]{portrait, small, landscape,
+                new PurpleRoundPipGeometry(80, 50, 80, 30, 648, 95)}) {
+            for (boolean horizontal : new boolean[]{true, false}) {
+                int start = geometry.position(horizontal, 0, 0);
+                int end = geometry.position(horizontal, 1, 0);
+                check(start <= end, "snap bounds are ordered");
+                check(geometry.position(horizontal, 2, -0.5f) == start, "clamp old fractions below zero");
+                check(geometry.position(horizontal, 2, 1.6f) == end, "clamp old fractions above one");
+                check(geometry.position(horizontal, 2, Float.NaN) == start, "recover invalid saved position");
+                int dragged = geometry.position(horizontal, 2, 0.7f);
+                float fraction = PurpleRoundPipGeometry.fraction(dragged, start, end);
+                check(geometry.position(horizontal, 2, fraction) == dragged, "restore a dragged position");
+            }
+        }
+        check(PurpleRoundPipGeometry.fraction(18, 22, 22) == 0, "a fixed snap position has a finite fraction");
     }
 
     static void pip() {

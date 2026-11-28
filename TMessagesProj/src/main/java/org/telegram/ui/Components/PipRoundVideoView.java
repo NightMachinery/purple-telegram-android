@@ -25,7 +25,6 @@ import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
-import android.graphics.RectF;
 import android.os.Build;
 import androidx.annotation.Keep;
 import android.view.Gravity;
@@ -49,7 +48,6 @@ import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.UserConfig;
 import org.telegram.ui.ActionBar.ActionBar;
-import org.telegram.ui.ActionBar.Theme;
 
 import java.util.ArrayList;
 
@@ -72,7 +70,8 @@ public class PipRoundVideoView implements NotificationCenter.NotificationCenterD
     private SharedPreferences preferences;
     private DecelerateInterpolator decelerateInterpolator;
 
-    private RectF rect = new RectF();
+    private final org.telegram.messenger.purple.PurpleRoundPipSize purple = new org.telegram.messenger.purple.PurpleRoundPipSize();
+    private AnimatorSet snapAnimation;
 
     @SuppressLint("StaticFieldLeak")
     private static PipRoundVideoView instance;
@@ -99,6 +98,7 @@ public class PipRoundVideoView implements NotificationCenter.NotificationCenterD
             @Override
             public boolean onInterceptTouchEvent(MotionEvent event) {
                 if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                    if (snapAnimation != null) snapAnimation.cancel();
                     startX = event.getRawX();
                     startY = event.getRawY();
                     startDragging = true;
@@ -122,7 +122,7 @@ public class PipRoundVideoView implements NotificationCenter.NotificationCenterD
                     float dx = (x - startX);
                     float dy = (y - startY);
                     if (startDragging) {
-                        if (Math.abs(dx) >= AndroidUtilities.getPixelsInCM(0.3f, true) || Math.abs(dy) >= AndroidUtilities.getPixelsInCM(0.3f, false)) {
+                        if (Math.abs(dx) >= purple.dragSlop(true) || Math.abs(dy) >= purple.dragSlop(false)) {
                             dragging = true;
                             startDragging = false;
                         }
@@ -175,21 +175,12 @@ public class PipRoundVideoView implements NotificationCenter.NotificationCenterD
 
             @Override
             protected void onDraw(Canvas canvas) {
-                if (Theme.chat_roundVideoShadow != null/* && aspectRatioFrameLayout.isDrawingReady()*/) {
-                    Theme.chat_roundVideoShadow.setAlpha((int) (getAlpha() * 255));
-                    Theme.chat_roundVideoShadow.setBounds(AndroidUtilities.dp(1), AndroidUtilities.dp(2), AndroidUtilities.dp(125), AndroidUtilities.dp(125));
-                    Theme.chat_roundVideoShadow.draw(canvas);
-
-                    Theme.chat_docBackPaint.setColor(Theme.getColor(Theme.key_chat_inBubble));
-                    Theme.chat_docBackPaint.setAlpha((int) (getAlpha() * 255));
-                    canvas.drawCircle(AndroidUtilities.dp(3 + 60), AndroidUtilities.dp(3 + 60), AndroidUtilities.dp(59.5f), Theme.chat_docBackPaint);
-                }
+                purple.drawBackground(canvas, getAlpha());
             }
         };
         windowView.setWillNotDraw(false);
 
-        videoWidth = AndroidUtilities.dp(120 + 6);
-        videoHeight = AndroidUtilities.dp(120 + 6);
+        videoWidth = videoHeight = purple.update();
 
         if (Build.VERSION.SDK_INT >= 21) {
             aspectRatioFrameLayout = new AspectRatioFrameLayout(activity) {
@@ -199,8 +190,7 @@ public class PipRoundVideoView implements NotificationCenter.NotificationCenterD
                     if (child == textureView) {
                         MessageObject currentMessageObject = MediaController.getInstance().getPlayingMessageObject();
                         if (currentMessageObject != null) {
-                            rect.set(AndroidUtilities.dpf2(1.5f), AndroidUtilities.dpf2(1.5f), getMeasuredWidth() - AndroidUtilities.dpf2(1.5f), getMeasuredHeight() - AndroidUtilities.dpf2(1.5f));
-                            canvas.drawArc(rect, -90, 360 * currentMessageObject.audioProgress, false, Theme.chat_radialProgressPaint);
+                            purple.drawProgress(canvas, currentMessageObject.audioProgress);
                         }
                     }
                     return result;
@@ -210,7 +200,7 @@ public class PipRoundVideoView implements NotificationCenter.NotificationCenterD
                 @TargetApi(Build.VERSION_CODES.LOLLIPOP)
                 @Override
                 public void getOutline(View view, Outline outline) {
-                    outline.setOval(0, 0, AndroidUtilities.dp(120), AndroidUtilities.dp(120));
+                    outline.setOval(0, 0, view.getWidth(), view.getHeight());
                 }
             });
             aspectRatioFrameLayout.setClipToOutline(true);
@@ -247,8 +237,7 @@ public class PipRoundVideoView implements NotificationCenter.NotificationCenterD
                     if (child == textureView) {
                         MessageObject currentMessageObject = MediaController.getInstance().getPlayingMessageObject();
                         if (currentMessageObject != null) {
-                            rect.set(AndroidUtilities.dpf2(1.5f), AndroidUtilities.dpf2(1.5f), getMeasuredWidth() - AndroidUtilities.dpf2(1.5f), getMeasuredHeight() - AndroidUtilities.dpf2(1.5f));
-                            canvas.drawArc(rect, -90, 360 * currentMessageObject.audioProgress, false, Theme.chat_radialProgressPaint);
+                            purple.drawProgress(canvas, currentMessageObject.audioProgress);
                         }
                     }
                     return result;
@@ -257,13 +246,13 @@ public class PipRoundVideoView implements NotificationCenter.NotificationCenterD
             aspectRatioFrameLayout.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         }
         aspectRatioFrameLayout.setAspectRatio(1.0f, 0);
-        windowView.addView(aspectRatioFrameLayout, LayoutHelper.createFrame(120, 120, Gravity.LEFT | Gravity.TOP, 3, 3, 0, 0));
+        windowView.addView(aspectRatioFrameLayout, purple.videoLayout());
         windowView.setAlpha(1.0f);
         windowView.setScaleX(0.8f);
         windowView.setScaleY(0.8f);
 
         textureView = new TextureView(activity);
-        float scale = (AndroidUtilities.dpf2(120) + AndroidUtilities.dpf2(2)) / AndroidUtilities.dpf2(120);
+        float scale = purple.textureScale();
         textureView.setScaleX(scale);
         textureView.setScaleY(scale);
         aspectRatioFrameLayout.addView(textureView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
@@ -285,8 +274,8 @@ public class PipRoundVideoView implements NotificationCenter.NotificationCenterD
             windowLayoutParams = new WindowManager.LayoutParams();
             windowLayoutParams.width = videoWidth;
             windowLayoutParams.height = videoHeight;
-            windowLayoutParams.x = getSideCoord(true, sidex, px, videoWidth);
-            windowLayoutParams.y = getSideCoord(false, sidey, py, videoHeight);
+            windowLayoutParams.x = purple.position(true, sidex, px);
+            windowLayoutParams.y = purple.position(false, sidey, py);
             windowLayoutParams.format = PixelFormat.TRANSLUCENT;
             windowLayoutParams.gravity = Gravity.TOP | Gravity.LEFT;
             windowLayoutParams.type = WindowManager.LayoutParams.LAST_APPLICATION_WINDOW;
@@ -301,27 +290,6 @@ public class PipRoundVideoView implements NotificationCenter.NotificationCenterD
         currentAccount = UserConfig.selectedAccount;
         NotificationCenter.getInstance(currentAccount).addObserver(this, NotificationCenter.messagePlayingProgressDidChanged);
         runShowHideAnimation(true);
-    }
-
-    private static int getSideCoord(boolean isX, int side, float p, int sideSize) {
-        int total;
-        if (isX) {
-            total = AndroidUtilities.displaySize.x - sideSize;
-        } else {
-            total = AndroidUtilities.displaySize.y - sideSize - ActionBar.getCurrentActionBarHeight();
-        }
-        int result;
-        if (side == 0) {
-            result = AndroidUtilities.dp(10);
-        } else if (side == 1) {
-            result = total - AndroidUtilities.dp(10);
-        } else {
-            result = Math.round((total - AndroidUtilities.dp(20)) * p) + AndroidUtilities.dp(10);
-        }
-        if (!isX) {
-            result += ActionBar.getCurrentActionBarHeight();
-        }
-        return result;
     }
 
     @Override
@@ -358,6 +326,7 @@ public class PipRoundVideoView implements NotificationCenter.NotificationCenterD
                 runShowHideAnimation(false);
             }
         } else {
+            if (snapAnimation != null) snapAnimation.cancel();
             if (bitmap != null) {
                 imageView.setImageDrawable(null);
                 bitmap.recycle();
@@ -377,12 +346,16 @@ public class PipRoundVideoView implements NotificationCenter.NotificationCenterD
     }
 
     public void onConfigurationChanged() {
+        if (snapAnimation != null) snapAnimation.cancel();
+        windowLayoutParams.width = windowLayoutParams.height = videoWidth = videoHeight = purple.update();
+        aspectRatioFrameLayout.setLayoutParams(purple.videoLayout());
+        windowView.invalidate();
         int sidex = preferences.getInt("sidex", 1);
         int sidey = preferences.getInt("sidey", 0);
         float px = preferences.getFloat("px", 0);
         float py = preferences.getFloat("py", 0);
-        windowLayoutParams.x = getSideCoord(true, sidex, px, videoWidth);
-        windowLayoutParams.y = getSideCoord(false, sidey, py, videoHeight);
+        windowLayoutParams.x = purple.position(true, sidex, px);
+        windowLayoutParams.y = purple.position(false, sidey, py);
         windowManager.updateViewLayout(windowView, windowLayoutParams);
     }
 
@@ -447,10 +420,10 @@ public class PipRoundVideoView implements NotificationCenter.NotificationCenterD
     }
 
     private void animateToBoundsMaybe() {
-        int startX = getSideCoord(true, 0, 0, videoWidth);
-        int endX = getSideCoord(true, 1, 0, videoWidth);
-        int startY = getSideCoord(false, 0, 0, videoHeight);
-        int endY = getSideCoord(false, 1, 0, videoHeight);
+        int startX = purple.position(true, 0, 0);
+        int endX = purple.position(true, 1, 0);
+        int startY = purple.position(false, 0, 0);
+        int endY = purple.position(false, 1, 0);
         ArrayList<Animator> animators = null;
         SharedPreferences.Editor editor = preferences.edit();
         int maxDiff = AndroidUtilities.dp(20);
@@ -484,7 +457,7 @@ public class PipRoundVideoView implements NotificationCenter.NotificationCenterD
             }
             slideOut = true;
         } else {
-            editor.putFloat("px", (windowLayoutParams.x - startX) / (float) (endX - startX));
+            editor.putFloat("px", org.telegram.messenger.purple.PurpleRoundPipGeometry.fraction(windowLayoutParams.x, startX, endX));
             editor.putInt("sidex", 2);
         }
         if (!slideOut) {
@@ -501,7 +474,7 @@ public class PipRoundVideoView implements NotificationCenter.NotificationCenterD
                 editor.putInt("sidey", 1);
                 animators.add(ObjectAnimator.ofInt(this, "y", endY));
             } else {
-                editor.putFloat("py", (windowLayoutParams.y - startY) / (float) (endY - startY));
+                editor.putFloat("py", org.telegram.messenger.purple.PurpleRoundPipGeometry.fraction(windowLayoutParams.y, startY, endY));
                 editor.putInt("sidey", 2);
             }
             editor.commit();
@@ -525,6 +498,7 @@ public class PipRoundVideoView implements NotificationCenter.NotificationCenterD
                     }
                 });
             }
+            if (!slideOut) snapAnimation = animatorSet;
             animatorSet.playTogether(animators);
             animatorSet.start();
         }

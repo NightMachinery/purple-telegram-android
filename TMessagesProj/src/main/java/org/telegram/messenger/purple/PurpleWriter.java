@@ -352,6 +352,13 @@ public final class PurpleWriter {
                 new org.json.JSONArray().put(value).toString()), "media auto-reply settings");
     }
 
+    public static String setFloatingRoundSizeMobile(Session session, int percent) {
+        if (session == null) return noSession();
+        final byte[] settings = session.bytes();
+        if (settings == null) return "settings context changed";
+        return apply(session, PurpleCore.setFloatingRoundSizeMobile(settings, percent), "floating round size");
+    }
+
     public static String setTableString(
             Session session, String table, String key, String value, String reason) {
         if (session == null) return noSession();

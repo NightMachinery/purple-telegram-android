@@ -2022,6 +2022,32 @@ Java_org_telegram_messenger_purple_PurpleCore_seekStepSecondsNative(
 	return jint(gate.settings.playback.seekStepSeconds);
 }
 
+extern "C" JNIEXPORT jint JNICALL
+Java_org_telegram_messenger_purple_PurpleCore_floatingRoundSizeMobilePercentNative(
+		JNIEnv *,
+		jclass) {
+	auto &gate = TheGate();
+	const auto lock = std::lock_guard(gate.mutex);
+	return jint(gate.settings.playback.floatingRoundSizeMobilePercent);
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_org_telegram_messenger_purple_PurpleCore_setFloatingRoundSizeMobileNative(
+		JNIEnv *env,
+		jclass,
+		jbyteArray settingsUtf8,
+		jint percent) {
+	auto text = QString();
+	if (!ReadUtf8(env, settingsUtf8, text)) {
+		return nullptr;
+	}
+	return ToJava(env, SpliceJson(Purple::SetFloatingRoundSize(
+		text,
+		QStringLiteral("settings.toml"),
+		Purple::FloatingRoundSizePlatform::Mobile,
+		percent)));
+}
+
 // The `[recording]' table, packed for PurpleRecordingSettings in this order:
 // keep_across_chats_p, background_p, round_float_p, round_journal (seconds,
 // 0 for off), bin_keep (seconds, 0 for never), keep_discarded_p,

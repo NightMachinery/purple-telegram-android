@@ -35,7 +35,7 @@ The five features:
 - **F2, double-click or double-tap restarts.** Applies to rounds and voice messages on both clients.
 - **F3, private-chat voice queue** (setting, default ON). The rule and the setting live in purple-core. The
   manual-versus-automatic tracking needs no new upstream line on Desktop.
-- **F4, the floating round keeps its in-chat size** (Desktop, device-local setting, default ON).
+- **F4, the floating round keeps its in-chat size** (Desktop and Android, with separate synced sizes).
 - **F5, video message size** (Desktop only, device-local setting, default 200%). Android's round is already
   60% of the screen's short side, and it grows to almost full width while it plays.
 
@@ -432,33 +432,44 @@ struct VoiceQueueAnchor { bool confined = false; };
 - **Work Mode.** Not involved. The queue already plays only within the one chat you started in.
 - **Desktop `disable-autoplay-next` option.** Unchanged. There is no advance to confine.
 
-## F4. The floating round keeps its in-chat size (Desktop, default ON)
+## F4. The floating round keeps its in-chat size
 
-### Current behaviour
+Both keys live in the synced `[playback]` table of `settings.toml`.
 
-- `Float::Float` sizes the float as `2 * st::mediaPlayerFloatMargin + st::mediaPlayerFloatSize` and then
-  calls `resize` (`media/player/media_player_float.cpp:105-107`).
-- The constants are 12px and 128px (`media/player/media_player.style:319-320`).
-- The in-chat round is up to 240px (F5), so the float is about half its size. The frame is filled at the
-  inner size (`Float::paintEvent`, `float.cpp:236-246`), and the shadow is built from the widget size after
-  `resize` (`prepareShadow`).
+```toml
+[playback]
+floating_round_size = "chat"         # Desktop: "chat" or "120px" to "480px"
+floating_round_size_mobile = "chat"  # Android: "chat" or "20%" to "95%"
+```
 
-### Design
+`"chat"` uses the in-chat diameter. Invalid values produce a settings warning
+and use `"chat"`. Each client reads its own key independently.
 
-- **Size rule.** `Purple::FloatPlayerSize(item, size)`:
-  - With the setting ON, it returns `2 * margin` plus the in-chat side from F5.
-  - It clamps that to half the shorter side of the delegate's window, so the float never covers most of a
-    small window.
-  - With the setting OFF, it returns `size` unchanged, which restores today's shrink.
-- **Hook.** One inserted line after `auto size = ...;` in `Float::Float`: `size = Purple::FloatPlayerSize(_item, size);`.
-  Shadow, frame size and progress arc all follow `size` already.
-- **Screen edges and drag.** `FloatController` places the float by saved corner and column, and
-  `Float::outRatio` closes it when less than half is visible. Both work on the widget's actual size, so a
-  bigger float docks and closes with the same rules. Closing by drag needs a longer drag.
-- **Known limit.** The size is fixed when the float is created. Shrinking the window afterwards does not
-  shrink the float. Re-creating on resize would need another hook in `FloatController`, which this design
-  does not add. The next round played gets the new clamp.
-- **Video quality.** The same as in-chat at the same size (see F5).
+### Android
+
+- `PurpleRoundPipGeometry` takes the in-chat diameter from Telegram or
+  computes the chosen percentage of the current short side. It fits the
+  circle and its shadow inside the display margins and leaves room for the
+  action bar where space permits. On rotation the window recalculates both
+  the size and its saved edge or proportional position.
+- The sizing hooks are in `PipRoundVideoView.java`, which owns the overlay
+  window and its touch handling. `PurpleRoundPipSize` supplies the window size,
+  video layout, background, progress and touch scale. The stock oval uses
+  the video view’s measured bounds. Saved positions are clamped to the
+  available range. Tapping pauses or resumes, double-tapping restarts, holding
+  opens the message and dragging past the screen edge closes the player.
+- Purple Settings > Media playback > **Floating video message size** uses
+  Telegram’s `RadioColorCell`, `SeekBarView` and `AlertDialog`. **Custom** moves
+  in 5% steps. The preview shows the resulting dp after clamping, with a dashed
+  circle for Telegram’s 120 dp size. The synced setting applies when the next
+  floating round opens or its layout is recalculated on rotation.
+
+### Desktop
+
+`Float::Float` sizes the floating player before `resize`, so the frame,
+shadow and progress ring follow the selected size. The floating controller
+uses the resulting widget bounds for docking and closing by drag. See F5 for
+how Desktop determines the in-chat diameter.
 
 ## F5. Video message size (Desktop only, default 200%)
 

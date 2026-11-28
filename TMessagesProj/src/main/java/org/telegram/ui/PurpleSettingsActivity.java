@@ -281,6 +281,7 @@ public class PurpleSettingsActivity extends UniversalFragment
                 formatString(R.string.PurpleSeekStepValue, org.telegram.messenger.purple.PurpleSeek.stepSeconds())));
         items.add(PurpleMediaSettingsRow.button(ROW_AFTER_VOICE, getString(R.string.PurpleAfterVoice),
                 afterVoiceSummary(org.telegram.messenger.purple.PurpleVoicePlayback.mode())));
+        items.add(PurpleRoundPipSettings.row());
         final UItem resumeMusic = UItem.asCheck(ROW_RESUME_MUSIC, getString(R.string.PurpleResumeMusicAfterVoice));
         resumeMusic.checked = org.telegram.messenger.purple.PurpleVoicePlayback.resumeMusic();
         items.add(resumeMusic);
@@ -526,6 +527,7 @@ public class PurpleSettingsActivity extends UniversalFragment
                 && item.id != ROW_PEEK_DURATION && item.id != ROW_PEEK_DELAY && item.id != ROW_PEEK_EXIT && item.id != ROW_PEEK_READY_TIMEOUT
                 && item.id != ROW_SCHEDULE && item.id != ROW_PREMIUM && item.id != ROW_SUGGESTIONS && item.id != ROW_VOICE_QUEUE
                 && item.id != ROW_SEEK_STEP && item.id != ROW_AFTER_VOICE && item.id != ROW_RESUME_MUSIC
+                && item.id != PurpleRoundPipSettings.ROW
                 && item.id != ROW_FOCUS && item.id != ROW_PEEK_FOCUS) {
             String held = PurpleWriter.ownerRefusal();
             if (held != null) PurpleWriterUI.explain(this, held, this::rebuild);
@@ -537,7 +539,8 @@ public class PurpleSettingsActivity extends UniversalFragment
         // says why rather than passing no session to the writer.
         final boolean writes = item.id == ROW_PREMIUM
                 || item.id == ROW_SUGGESTIONS || item.id == ROW_FOCUS || item.id == ROW_VOICE_QUEUE
-                || item.id == ROW_SEEK_STEP || item.id == ROW_AFTER_VOICE || item.id == ROW_RESUME_MUSIC;
+                || item.id == ROW_SEEK_STEP || item.id == ROW_AFTER_VOICE || item.id == ROW_RESUME_MUSIC
+                || item.id == PurpleRoundPipSettings.ROW;
         final PurpleWriter.Session session = writes && writer == null
                 ? PurpleWriterUI.captureOrExplain(this, true, this::rebuild) : writer;
         if (writes && session == null) return;
@@ -584,6 +587,9 @@ public class PurpleSettingsActivity extends UniversalFragment
             break;
         case ROW_RESUME_MUSIC:
             write(PurpleWriter.setTableBool(session, "playback", "resume_music_after_voice_p", !item.checked, "resume music switch"));
+            break;
+        case PurpleRoundPipSettings.ROW:
+            PurpleRoundPipSettings.show(this, percent -> write(PurpleWriter.setFloatingRoundSizeMobile(session, percent)));
             break;
         case ROW_SEEK_STEP:
             chooseSeekStep(session);

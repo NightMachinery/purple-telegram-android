@@ -81,7 +81,7 @@ file TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraViewBas
 file TMessagesProj/src/main/java/org/telegram/ui/Components/MessagePreviewView.java 1 0 1
 file TMessagesProj/src/main/java/org/telegram/ui/Components/MessagePrivateSeenView.java 4 1 4
 file TMessagesProj/src/main/java/org/telegram/ui/Components/PhotoViewerWebView.java 37 2 14
-file TMessagesProj/src/main/java/org/telegram/ui/Components/PipRoundVideoView.java 1 0 1
+file TMessagesProj/src/main/java/org/telegram/ui/Components/PipRoundVideoView.java 28 53 19
 file TMessagesProj/src/main/java/org/telegram/ui/Components/PipVideoOverlay.java 4 0 2
 file TMessagesProj/src/main/java/org/telegram/ui/Components/Premium/boosts/UserSelectorBottomSheet.java 1 1 1
 file TMessagesProj/src/main/java/org/telegram/ui/Components/Premium/boosts/cells/selector/SelectorUserCell.java 1 1 1

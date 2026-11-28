@@ -28,7 +28,7 @@ assert classes.is_dir() and args.json.is_file() and args.library.is_file()
 # in this tree, and the files whose hooks are pinned below.
 purple = [java / 'messenger/purple' / name for name in [
     'PurpleDoubleTap.java', 'PurpleMediaRestart.java', 'PurpleRoundPip.java', 'PurpleCore.java', 'PurpleVoiceQueue.java',
-    'PurpleSeek.java', 'PurpleVoicePlayback.java']]
+    'PurpleSeek.java', 'PurpleVoicePlayback.java', 'PurpleRoundPipGeometry.java']]
 hooked = {name: java / name for name in [
     'ui/Cells/ChatMessageCell.java', 'ui/Components/PipRoundVideoView.java', 'ui/ChatActivity.java',
     'ui/PurpleChatHooks.java', 'messenger/MediaController.java', 'ui/Components/FragmentContextView.java',
@@ -76,7 +76,7 @@ PINS = [
      '\n            long actions = PlaybackStateCompat.ACTION_PLAY_PAUSE | PlaybackStateCompat.ACTION_PLAY | PlaybackStateCompat.ACTION_PAUSE | PlaybackStateCompat.ACTION_SEEK_TO | PlaybackStateCompat.ACTION_SET_REPEAT_MODE | PlaybackStateCompat.ACTION_SET_SHUFFLE_MODE;\n',
      '            actions |= PurpleSeek.sessionActions(playbackState);\n'),
 ]
-PROGRAMS = [('restart', 'MEDIA_RESTART_CHECKS'), ('pip', 'MEDIA_PIP_CHECKS'), ('core', 'MEDIA_QUEUE_CORE_CHECKS'), ('queue', 'MEDIA_QUEUE_CHECKS'),
+PROGRAMS = [('restart', 'MEDIA_RESTART_CHECKS'), ('pip', 'MEDIA_PIP_CHECKS'), ('pipsize', 'MEDIA_PIP_SIZE_CHECKS'), ('core', 'MEDIA_QUEUE_CORE_CHECKS'), ('queue', 'MEDIA_QUEUE_CHECKS'),
             ('seek', 'MEDIA_SEEK_CHECKS'), ('seekcore', 'MEDIA_SEEK_CORE_CHECKS'), ('continuationcore', 'MEDIA_CONTINUATION_CORE_CHECKS')]
 
 assert not args.output.exists(), 'output must be an unused directory'
@@ -161,7 +161,10 @@ assert 'if (purplePlaylist != null) return purplePlaylist;' in hooked['ui/ChatAc
 
 settings = (java / 'ui/PurpleSettingsActivity.java').read_text()
 rows = re.findall(r'private static final int (ROW_\w+) = (0x[0-9a-fA-F]+|[0-9]+);', settings)
-row_values = [int(value, 0) for name, value in rows]
+pip_settings = (java / 'ui/PurpleRoundPipSettings.java').read_text()
+pip_row = re.search(r'\bROW = (0x[0-9a-fA-F]+);', pip_settings)
+assert pip_row and 'case PurpleRoundPipSettings.ROW:' in settings
+row_values = [int(value, 0) for name, value in rows] + [int(pip_row[1], 0)]
 assert len(row_values) == len(set(row_values)), 'settings row ids collide'
 settings_checks = len(rows)
 for route in ['case ROW_AFTER_VOICE:', 'case ROW_RESUME_MUSIC:',

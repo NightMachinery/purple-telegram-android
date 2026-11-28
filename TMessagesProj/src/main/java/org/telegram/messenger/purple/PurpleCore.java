@@ -169,6 +169,8 @@ public final class PurpleCore {
     private static native boolean voiceQueueKeepsNative(int chat, boolean startOutgoing, boolean candidateOutgoing);
 
     private static native int seekStepSecondsNative();
+    private static native int floatingRoundSizeMobilePercentNative();
+    private static native String setFloatingRoundSizeMobileNative(byte[] settingsUtf8, int percent);
     private static native int voiceContinuationSettingsNative();
     private static native int voiceContinuationDecisionNative(int mode, boolean outgoing, boolean unheard, boolean kept);
 
@@ -1443,6 +1445,26 @@ public final class PurpleCore {
         try { return splice(mediaReplySpliceNative(settings, row, key, value)); }
         catch (UnsatisfiedLinkError | RuntimeException e) {
             return new SpliceResult(null, false, "media auto-reply settings are unavailable");
+        }
+    }
+
+    public static int floatingRoundSizeMobilePercent() {
+        try {
+            if (!loaded) ensureLoaded();
+            return floatingRoundSizeMobilePercentNative();
+        } catch (UnsatisfiedLinkError | RuntimeException e) {
+            FileLog.e(e);
+            return 0;
+        }
+    }
+
+    public static SpliceResult setFloatingRoundSizeMobile(byte[] settings, int percent) {
+        ensureLoaded();
+        try {
+            return splice(setFloatingRoundSizeMobileNative(settings, percent));
+        } catch (UnsatisfiedLinkError | RuntimeException e) {
+            FileLog.e(e);
+            return new SpliceResult(null, false, "the core could not be reached");
         }
     }
 

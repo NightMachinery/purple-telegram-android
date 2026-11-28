@@ -166,6 +166,13 @@ owned. V2 error/discard snapshots now reserve their recovery paths before
 renaming and bind delayed work to the original capture, so restart and a newer
 recording preserve separate owners.
 
+**Floating video message size (F4).** A video message floating outside its chat
+uses the in-chat diameter by default. Purple Settings > Media playback >
+**Floating video message size** offers **Same as in chat** and **Custom**.
+Custom sets 20% through 95% of the screen’s short side. The preview shows
+what fits with screen margins and marks Telegram’s 120 dp diameter. The
+setting syncs with `settings.toml`. See the [playback settings](docs/media-design.md#f4-the-floating-round-keeps-its-in-chat-size).
+
 **Seek back and forward (F9).** The audio player strip at the top of a screen
 (`FragmentContextView`, where a playing voice, round or music message shows)
 gains two buttons left of the speed button, "−10" and "+10", that jump the

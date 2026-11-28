@@ -1066,6 +1066,13 @@
     <string name="PurpleSyncRefusedPendingPrefix">A settings post from this device may not have finished and stays paused.</string>
     <string name="PurpleSeekBack">Back %1$s s</string>
     <string name="PurpleSeekForward">Forward %1$s s</string>
+    <string name="PurpleRoundPipSize">Floating video message size</string>
+    <string name="PurpleRoundPipChatSize">Same as in chat</string>
+    <string name="PurpleRoundPipCustomSize">Custom</string>
+    <string name="PurpleRoundPipPercent">%1$d%%</string>
+    <string name="PurpleRoundPipPreview">%1$d dp</string>
+    <string name="PurpleRoundPipCustomPreview">%1$s · %2$d dp</string>
+    <string name="PurpleRoundPipStockPreview">Dashed circle · Telegram size (%1$d dp)</string>
     <string name="PurpleSeekStep">Seek step</string>
     <string name="PurpleSeekStepValue">%1$d s</string>
     <!-- F10: crash-safe recordings and the Recording bin (docs/media-recording-design.md) -->
