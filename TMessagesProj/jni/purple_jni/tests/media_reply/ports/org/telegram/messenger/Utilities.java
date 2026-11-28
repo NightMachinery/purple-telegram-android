@@ -1,1 +1,5 @@
-package org.telegram.messenger;public class Utilities {public static final DispatchQueue stageQueue=new DispatchQueue();}
+package org.telegram.messenger;
+
+public class Utilities {
+    public static volatile DispatchQueue2 stageQueue = new DispatchQueue2();
+}

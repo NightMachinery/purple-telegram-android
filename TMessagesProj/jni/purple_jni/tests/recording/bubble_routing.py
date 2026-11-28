@@ -121,7 +121,7 @@ public class LinearLayout extends ViewGroup {
     put('org/telegram/messenger/R.java', 'package org.telegram.messenger;public class R {public static class string {public static final int AccDescrSwitchCamera=1,PurpleRecordingPause=2;}}')
     put('org/telegram/messenger/ImageReceiver.java', 'package org.telegram.messenger;public class ImageReceiver {}')
     put('org/telegram/messenger/UserConfig.java', 'package org.telegram.messenger;public class UserConfig {public static int selectedAccount;}')
-    put('org/telegram/messenger/AppGlobalConfig.java', 'package org.telegram.messenger;import org.telegram.utils.settings.SharedSettings;public class AppGlobalConfig {public SharedSettings.Flag roundVideoRecorder2Allowed=new SharedSettings.Flag();public static AppGlobalConfig getInstance(int account){return new AppGlobalConfig();}}')
+    put('org/telegram/messenger/AppGlobalConfig.java', 'package org.telegram.messenger;import org.telegram.utils.settings.SharedSettings;public class AppGlobalConfig {public SharedSettings.Flag roundVideoRecorderV2Disabled=new SharedSettings.Flag();public static AppGlobalConfig getInstance(int account){return new AppGlobalConfig();}}')
     put('org/telegram/utils/settings/SharedSettings.java', 'package org.telegram.utils.settings;public class SharedSettings {public static Flag roundVideoCamera2Enabled=new Flag();public static class Flag {public boolean value;public boolean isSet(){return true;}public boolean get(){return value;}}}')
     put('org/telegram/ui/ActionBar/Theme.java', 'package org.telegram.ui.ActionBar;public class Theme {public static class ResourcesProvider {}public static final int key_inappPlayerTitle=1,key_inappPlayerBackground=2;public static int getColor(int n){return n;}}')
     for name in ['blur3/BlurredBackgroundDrawableViewFactory','blur3/drawable/color/BlurredBackgroundColorProvider']:
@@ -177,6 +177,8 @@ public abstract class NativeTerminal extends HostCamera {
  protected Object textureView=new Object(); protected boolean cancelled,recording=true,flashing;
  protected Resource videoPlayer,cameraThread,videoEncoder,cameraFile,upload;
  protected Resource session=new Resource();
+ protected SendOptions pendingSend;
+ protected boolean isSendFinishing(){return false;}
  protected Object animatorSet,visibilityAnimator; protected boolean setVisibilityFromPause;
  public Runnable closeCompletion;
  public NativeTerminal(android.content.Context c){super(c);}
@@ -187,7 +189,7 @@ public abstract class NativeTerminal extends HostCamera {
  public static class Resource extends java.io.File {
   public Resource(){super("inert-camera-resource");}
   public void releasePlayer(boolean b){} public void shutdown(int a,boolean b,int c,int d,int e,int f){}
-  public void stopRecording(int a,SendOptions b){} public boolean delete(){return true;} public void cancel(){} public void release(boolean b){}
+  public void stopRecording(int a,SendOptions b){} public boolean delete(){return true;} public boolean cancel(){return true;} public void release(boolean b){}
   public void purpleProtectOriginal(){}
  }
  static class SendOptions {SendOptions(boolean a,int b,int c,int d,int e,int f){}}

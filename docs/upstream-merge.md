@@ -359,6 +359,10 @@ The standalone build includes upstream's `twidget` native target and its two
 pinned submodules. Populate the gitlinks before building the APK and keep the
 separate purple-core pin from the fork.
 
+Host fixtures for direct share, ranking diagnostics and media auto-reply use
+the release's `DispatchQueue2` signatures. The media and recorder fixtures
+track the upstream method visibility and cancel contract.
+
 ## Last Seen Peek UI seams
 
 - ProfileActivity deliberately replaces the stock hidden-status button predicate

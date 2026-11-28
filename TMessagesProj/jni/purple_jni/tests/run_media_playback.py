@@ -39,9 +39,9 @@ for path in purple + list(hooked.values()):
 
 # Each hook is the first statement of its function, or the one line named.
 PINS = [
-    ('ui/Cells/ChatMessageCell.java', '    private void didClickedImage() {\n',
+    ('ui/Cells/ChatMessageCell.java', '    void didClickedImage() {\n',
      '        if (org.telegram.messenger.purple.PurpleMediaRestart.onImageTap(currentMessageObject, buttonState)) return;\n'),
-    ('ui/Cells/ChatMessageCell.java', '    private void didPressButton(boolean animated, boolean video) {\n',
+    ('ui/Cells/ChatMessageCell.java', '    void didPressButton(boolean animated, boolean video) {\n',
      '        if (org.telegram.messenger.purple.PurpleMediaRestart.onButton(currentMessageObject, buttonState)) return;\n'),
     ('ui/Components/PipRoundVideoView.java',
      '                        MessageObject messageObject = MediaController.getInstance().getPlayingMessageObject();\n',

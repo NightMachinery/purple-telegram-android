@@ -1,1 +1,5 @@
-package org.telegram.messenger; public final class Utilities {public static final DispatchQueue globalQueue=new DispatchQueue();}
+package org.telegram.messenger;
+
+public final class Utilities {
+    public static volatile DispatchQueue2 globalQueue = new DispatchQueue2();
+}
