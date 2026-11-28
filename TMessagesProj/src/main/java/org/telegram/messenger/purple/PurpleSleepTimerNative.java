@@ -12,15 +12,43 @@ public final class PurpleSleepTimerNative {
     private static final WeakHashMap<Player, WeakReference<Player>> wrappers = new WeakHashMap<>();
     private PurpleSleepTimerNative() {}
 
-    public static void stash(Player player) {
+    private static void stash(Player player) {
         final PurpleSleepTimer timer = PurpleSleepTimer.get();
         final Slot slot = timer.nativeSlot(player);
         if (slot != null) stashed.put(player, timer.ticket(slot));
     }
 
-    public static boolean unstash(Player player) {
+    private static boolean unstash(Player player) {
         final Ticket ticket = stashed.remove(player);
         return PurpleSleepTimer.get().nativeSlot(player) == null || PurpleSleepTimer.get().automatic(ticket);
+    }
+
+    /** Stash is an automatic pause/resume of the same system PiP player. */
+    public static final class SystemStash {
+        private Player player;
+
+        public void update(Player current, boolean isStashed) {
+            if (current == null) {
+                clear();
+                return;
+            }
+            if (isStashed && player != current) {
+                clear();
+                player = current;
+                stash(player);
+                player.pause();
+            } else if (!isStashed && player == current) {
+                player = null;
+                if (unstash(current)) current.play();
+            }
+        }
+
+        public void clear() {
+            if (player != null) {
+                stashed.remove(player);
+                player = null;
+            }
+        }
     }
 
     public static Player transport(Player player, java.util.function.Supplier<androidx.media3.session.MediaSession> session) {

@@ -12,9 +12,8 @@ that measure how far Purple's edits reach into upstream files.
   `TMessagesProj/jni/purple_jni/`, `purple/`, `docs/`, the purple-core
   submodule) are not upstream files.
 - **Upstream base**: the upstream commit Purple last merged, recorded in
-  `purple/UPSTREAM_BASE`. This repository has no upstream remote, so the base
-  lives in that file. Today it is 3de37c8cf, upstream's "update to 13.1.1
-  (7237)".
+  `purple/UPSTREAM_BASE`. The `upstream` remote points to the official Telegram
+  Android repository. The recorded base is `21f7d109d` for 13.2.2 (7303).
 - **Ratchet**: `docs/upstream-hooks.baseline`, the recorded size of every
   Purple edit to an upstream file. The check refuses to let an edit grow
   without the file being regenerated in the same commit. A change that
@@ -343,6 +342,22 @@ rather than inventing an account.
 9. Build, and diff `purple/apk-facts.sh` against the build before the merge.
    Expect upstream's own changes, and check that the package id, the AppName
    values and the Purple libraries in `lib/` are unchanged.
+
+## Telegram 13.2.2
+
+The full-screen viewer now uses `utils/pip`. Preserve sleep-timer intent on
+the explicit floating playback action, the system media session transport and
+system stash transitions. The round-message window still uses
+`PipRoundVideoView` and keeps its own size setting.
+
+The new chat mute menu edits the user's notification preference, so its three
+mute reads use `mutedWithoutPreset`. The topics side panel indicates effective
+mute for rows and keeps the account's stock `isDialogMuted` calls. Saving folder
+order still reads every folder through `getDialogFiltersUnrestricted`.
+
+The standalone build includes upstream's `twidget` native target and its two
+pinned submodules. Populate the gitlinks before building the APK and keep the
+separate purple-core pin from the fork.
 
 ## Last Seen Peek UI seams
 

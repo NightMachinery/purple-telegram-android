@@ -1,4 +1,4 @@
-base 3de37c8cfb039452be7398909461da6288babf15
+base 21f7d109da6ab3506c9e9577f98c6a38771ab335
 caller TMessagesProj/src/main/java/org/telegram/messenger/ChatsWidgetService.java isDialogMuted 1
 caller TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java getDialogFilters 2
 caller TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java isDialogMuted 14
@@ -8,12 +8,12 @@ caller TMessagesProj/src/main/java/org/telegram/messenger/TopicsController.java 
 caller TMessagesProj/src/main/java/org/telegram/ui/Cells/DialogCell.java isDialogMuted 3
 caller TMessagesProj/src/main/java/org/telegram/ui/Cells/ProfileSearchCell.java isDialogMuted 1
 caller TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java isDialogMuted 1
+caller TMessagesProj/src/main/java/org/telegram/ui/Components/TopicsSidePanel.java isDialogMuted 2
 caller TMessagesProj/src/main/java/org/telegram/ui/Components/TopicsTabsView.java isDialogMuted 6
 caller TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java getDialogFilters 9
 caller TMessagesProj/src/main/java/org/telegram/ui/EditWidgetActivity.java isDialogMuted 1
 caller TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java getDialogFilters 1
 caller TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java isDialogMuted 1
-caller TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java isDialogMuted 2
 caller TMessagesProj/src/main/java/org/telegram/ui/TopicsFragment.java isDialogMuted 1
 file .gitignore 2 0 1
 file .gitmodules 3 0 1
@@ -46,8 +46,6 @@ file TMessagesProj/src/main/java/org/telegram/messenger/SharedConfig.java 3 1 3
 file TMessagesProj/src/main/java/org/telegram/messenger/TelegramMediaSession.java 10 4 8
 file TMessagesProj/src/main/java/org/telegram/messenger/TranslateController.java 4 1 4
 file TMessagesProj/src/main/java/org/telegram/messenger/UserConfig.java 6 0 4
-file TMessagesProj/src/main/java/org/telegram/messenger/pip/PipActivityController.java 5 5 3
-file TMessagesProj/src/main/java/org/telegram/messenger/pip/source/PipSourceHandlerState2.java 2 1 2
 file TMessagesProj/src/main/java/org/telegram/messenger/video/MediaCodecVideoConvertor.java 8 3 4
 file TMessagesProj/src/main/java/org/telegram/messenger/video/Mp4Movie.java 2 0 2
 file TMessagesProj/src/main/java/org/telegram/messenger/video/VideoAds.java 1 0 1
@@ -66,7 +64,7 @@ file TMessagesProj/src/main/java/org/telegram/ui/Cells/ManageChatUserCell.java 1
 file TMessagesProj/src/main/java/org/telegram/ui/Cells/ProfileSearchCell.java 1 1 1
 file TMessagesProj/src/main/java/org/telegram/ui/Cells/UserCell.java 1 1 1
 file TMessagesProj/src/main/java/org/telegram/ui/Cells/UserCell2.java 1 1 1
-file TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java 94 36 52
+file TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java 96 36 54
 file TMessagesProj/src/main/java/org/telegram/ui/Components/AudioPlayerAlert.java 50 16 30
 file TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java 39 2 16
 file TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java 10 0 3
@@ -76,13 +74,12 @@ file TMessagesProj/src/main/java/org/telegram/ui/Components/DialogsChannelsAdapt
 file TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java 47 6 14
 file TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentContextView.java 7 3 7
 file TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView.java 102 31 42
-file TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java 14 2 8
+file TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java 13 2 9
 file TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraViewBase.java 5 0 1
 file TMessagesProj/src/main/java/org/telegram/ui/Components/MessagePreviewView.java 1 0 1
 file TMessagesProj/src/main/java/org/telegram/ui/Components/MessagePrivateSeenView.java 4 1 4
 file TMessagesProj/src/main/java/org/telegram/ui/Components/PhotoViewerWebView.java 37 2 14
 file TMessagesProj/src/main/java/org/telegram/ui/Components/PipRoundVideoView.java 40 68 20
-file TMessagesProj/src/main/java/org/telegram/ui/Components/PipVideoOverlay.java 4 0 2
 file TMessagesProj/src/main/java/org/telegram/ui/Components/Premium/boosts/UserSelectorBottomSheet.java 1 1 1
 file TMessagesProj/src/main/java/org/telegram/ui/Components/Premium/boosts/cells/selector/SelectorUserCell.java 1 1 1
 file TMessagesProj/src/main/java/org/telegram/ui/Components/SearchViewPager.java 3 1 1
@@ -101,8 +98,8 @@ file TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java 10 9 6
 file TMessagesProj/src/main/java/org/telegram/ui/MultiContactsSelectorBottomSheet.java 1 1 1
 file TMessagesProj/src/main/java/org/telegram/ui/NotificationsCustomSettingsActivity.java 8 5 4
 file TMessagesProj/src/main/java/org/telegram/ui/NotificationsSettingsActivity.java 6 4 5
-file TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java 99 27 43
-file TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java 17 13 14
+file TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java 104 27 44
+file TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java 19 15 14
 file TMessagesProj/src/main/java/org/telegram/ui/SecretMediaViewer.java 2 1 2
 file TMessagesProj/src/main/java/org/telegram/ui/SecretVoicePlayer.java 2 1 2
 file TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java 8 0 4
@@ -111,6 +108,9 @@ file TMessagesProj/src/main/java/org/telegram/ui/Stories/PeerStoriesView.java 2 
 file TMessagesProj/src/main/java/org/telegram/ui/Stories/StoriesController.java 3 0 3
 file TMessagesProj/src/main/java/org/telegram/ui/Stories/StoryViewer.java 2 2 2
 file TMessagesProj/src/main/java/org/telegram/ui/TopicsFragment.java 7 5 6
+file TMessagesProj/src/main/java/org/telegram/utils/pip/FloatingHost.java 3 1 1
+file TMessagesProj/src/main/java/org/telegram/utils/pip/PipContent.java 3 0 1
+file TMessagesProj/src/main/java/org/telegram/utils/pip/SystemHost.java 8 1 4
 file TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoMp4Writer.java 1 0 1
 file TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoRemuxer.java 1 0 1
 file TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoSession.java 36 3 15

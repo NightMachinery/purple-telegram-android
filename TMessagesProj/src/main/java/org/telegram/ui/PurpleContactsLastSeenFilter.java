@@ -8,7 +8,7 @@ import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.purple.PurpleContactsFilter;
 import org.telegram.tgnet.TLRPC;
-import org.telegram.ui.ActionBar.ActionBarMenu;
+import org.telegram.ui.ActionBar.SimpleActionBarMenu;
 import org.telegram.ui.ActionBar.ActionBarMenuItem;
 import org.telegram.ui.ActionBar.ActionBarMenuSubItem;
 import org.telegram.ui.Adapters.ContactsAdapter;
@@ -61,7 +61,7 @@ public final class PurpleContactsLastSeenFilter implements NotificationCenter.No
         this.searchQuery = searchQuery;
     }
 
-    public void addMenu(ActionBarMenu menu, boolean destroyAfterSelect, boolean createSecretChat, boolean returnAsResult) {
+    public void addMenu(SimpleActionBarMenu menu, boolean destroyAfterSelect, boolean createSecretChat, boolean returnAsResult) {
         if (!destroyAfterSelect && !createSecretChat && !returnAsResult) {
             ActionBarMenuItem moreItem = menu.addItem(MORE, R.drawable.ic_ab_other);
             moreItem.setContentDescription(getString(R.string.AccDescrMoreOptions));
