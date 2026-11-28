@@ -1,5 +1,5 @@
 """Exercise original descriptor ownership and persistence admission without a device."""
-import pathlib, subprocess, os, runpy
+import pathlib, subprocess, os, re, runpy
 
 def run(root, output, native_case="all"):
     output.mkdir(parents=True,exist_ok=False)
@@ -77,7 +77,12 @@ def run(root, output, native_case="all"):
     resume=v2.split('public void togglePause()',1)[1].split('    @Override',1)[0]
     assert resume.index('PurpleLongRoundOriginals.beforeV2(')<resume.index('session.resumeRecording(')
     native=(java/'utils/recorder/round/RoundVideoSession.java').read_text()
-    assert 'replaceWithFinalRange(source, trimStartMs, trimEndMs, includeAudio, reason)' in native
+    finish_preview = method(native, '    private void finishFromPreview(')
+    assert re.search(
+        r'replaceWithFinalRange\(\s*source,\s*currentWriter\.getEncoderFrameRate\(\),'
+        r'\s*trimStartMs,\s*trimEndMs,\s*includeAudio,\s*reason\s*\)',
+        finish_preview,
+    )
     assert native.index('purpleOriginalOwner.capture(snapshot,') < native.index('ensureNotCancelled();',native.index('currentWriter.createPreview(snapshot);'))
     print('LONG_ROUND_ORIGINAL_ORDER_PINS=5')
     durable(root,output/'durable',compiler,output/'classes',native_case)
@@ -215,7 +220,7 @@ def durable(root, output, compiler, ports, native_case="all"):
        static class Tasks {final List<Runnable> jobs=new ArrayList<>();boolean closed;void execute(Runnable r){if(closed)throw new AssertionError("executor closed");jobs.add(r);}void post(Runnable r){execute(r);}void removeCallbacks(Object r){}void removeCallbacksAndMessages(Object r){}void shutdown(){closed=true;}void drain(){while(!jobs.isEmpty())jobs.remove(0).run();}}
        static class SystemClock {static long elapsedRealtime(){return 90000;}}
        static class RoundVideoRemuxer {static long getDurationMs(File f){return 75000;}static void erase(File f){NativeErase.erase(f);}}
-       static class RoundVideoMp4Writer {final File file;int finished,closed;RoundVideoMp4Writer(File f){file=f;}File getFile(){return file;}void finish()throws IOException{finished++;}void closeForReplacement()throws IOException{closed++;}}
+       static class RoundVideoMp4Writer {final File file;int finished,closed;RoundVideoMp4Writer(File f){file=f;}File getFile(){return file;}long getDurationMs(){return 75000;}int getEncoderFrameRate(){return 30;}void finish()throws IOException{finished++;}void closeForReplacement()throws IOException{closed++;}}
        enum State {RECORDING,PAUSING,FINISHING,ERROR,RELEASED,COMPLETED}
        enum OutputInvalidationReason {ERROR,TRIMMED,AUDIO_REMOVED,CANCELLED}
        static class OutputGeneration {long id=1,availableSize;boolean completed,invalidated;}
@@ -234,7 +239,7 @@ def durable(root, output, compiler, ports, native_case="all"):
         void disableCameraEffects(){}void releasePlayer(){}void logSummary(String s){}void setState(State s){state=s;}void requireMainThread(){}void createPreviewSnapshot(){throw new AssertionError("no preview in active test");}
         static long elapsedMs(long start){return 0;}static Exception asException(Exception e){return e;}void ensureNotCancelled()throws IOException{if(cancelRequested)throw new IOException("cancelled");}
         void completeOutput(OutputGeneration g,File f,long duration,boolean audio){completions++;try{sessions.completedForQueue(key,f,target);}catch(IOException e){throw new RuntimeException(e);}}
-        void replaceWithFinalRange(File source,long start,long end,boolean audio,OutputInvalidationReason why)throws IOException{remuxes++;File derivative=new File(source.getParentFile(),"derivative.mp4");byte[] bytes=DurableCases.full.clone();bytes[bytes.length-1]^=1;Files.write(derivative.toPath(),bytes);writer=new RoundVideoMp4Writer(derivative);completeOutput(outputGeneration,derivative,end-start,audio);}
+        void replaceWithFinalRange(File source,int frameRate,long start,long end,boolean audio,OutputInvalidationReason why)throws IOException{if(frameRate!=30)throw new AssertionError("remux keeps source frame rate");remuxes++;File derivative=new File(source.getParentFile(),"derivative.mp4");byte[] bytes=DurableCases.full.clone();bytes[bytes.length-1]^=1;Files.write(derivative.toPath(),bytes);writer=new RoundVideoMp4Writer(derivative);completeOutput(outputGeneration,derivative,end-start,audio);}
     '''+native_methods+r'''
        }
        static NativeSession setup(String name,int guid)throws Exception{
