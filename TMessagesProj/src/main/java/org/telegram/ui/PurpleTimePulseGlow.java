@@ -14,6 +14,7 @@ import android.os.SystemClock;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.purple.PurpleTimePulseSettings;
+import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.Theme;
 
 import java.util.function.BooleanSupplier;
@@ -91,7 +92,8 @@ final class PurpleTimePulseGlow extends Drawable {
 
         if (label != null && intensity > .02) {
             float center = width / 2f;
-            float top = AndroidUtilities.statusBarHeight + AndroidUtilities.dp(12);
+            float top = AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight()
+                    + AndroidUtilities.dp(8);
             float halfWidth = text.measureText(label) / 2f + AndroidUtilities.dp(10);
             float radius = AndroidUtilities.dp(12);
             paint.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
