@@ -84,8 +84,8 @@ public final class PurpleDeleteMine {
     }
 
     public Target target(TLRPC.Chat chat) {
-        long self = UserConfig.getInstance(account).getClientUserId();
-        return self > 0 && isGroup(chat) ? new Target(chat, self) : null;
+        TLRPC.User self = UserConfig.getInstance(account).getCurrentUser();
+        return self != null && self.id > 0 && isGroup(chat) ? new Target(chat, self) : null;
     }
 
     public final class Target {
@@ -93,13 +93,15 @@ public final class PurpleDeleteMine {
         public final String title;
         private final long self;
         private final TLRPC.InputPeer peer;
+        private final TLRPC.InputPeer sender;
         private final TLRPC.InputChannel channel;
 
-        private Target(TLRPC.Chat chat, long self) {
+        private Target(TLRPC.Chat chat, TLRPC.User self) {
             dialogId = -chat.id;
             title = chat.title;
-            this.self = self;
+            this.self = self.id;
             peer = messages.getInputPeer(dialogId);
+            sender = MessagesController.getInputPeer(self);
             channel = ChatObject.isMegagroup(chat) ? MessagesController.getInputChannel(peer) : null;
         }
 
@@ -128,7 +130,7 @@ public final class PurpleDeleteMine {
             TLRPC.TL_messages_search request = new TLRPC.TL_messages_search();
             request.q = "";
             request.peer = peer;
-            request.from_id = new TLRPC.TL_inputPeerSelf();
+            request.from_id = sender;
             request.saved_reaction = null;
             request.filter = new TLRPC.TL_inputMessagesFilterEmpty();
             request.min_date = range.minDate;
@@ -389,7 +391,7 @@ public final class PurpleDeleteMine {
         private void deleteHistory() {
             TLRPC.TL_channels_deleteParticipantHistory rpc = new TLRPC.TL_channels_deleteParticipantHistory();
             rpc.channel = target.channel;
-            rpc.participant = new TLRPC.TL_inputPeerSelf();
+            rpc.participant = target.sender;
             request(rpc, true, (response, error) -> {
                 if (error != null || !(response instanceof TLRPC.TL_messages_affectedHistory)) {
                     failed = status != Status.STOPPING;
@@ -515,7 +517,7 @@ public final class PurpleDeleteMine {
                 }
                 TLRPC.TL_messages_deleteParticipantReactions rpc = new TLRPC.TL_messages_deleteParticipantReactions();
                 rpc.peer = target.peer;
-                rpc.participant = new TLRPC.TL_inputPeerSelf();
+                rpc.participant = target.sender;
                 request(rpc, true, (response, error) -> {
                     if (error == null && response instanceof TLRPC.TL_boolTrue) {
                         MessagesStorage.getInstance(account).deleteAllReactionsFromChat(target.dialogId, target.self, 0);
