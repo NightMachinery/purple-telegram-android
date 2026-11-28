@@ -10,6 +10,7 @@ public final class MediaController {
  public final Map<Integer,MessageObject> playlistMap = new HashMap<>();
  Object currentSavedMusicList, playlistGlobalSearchParams, savedMusicPlaylistState;
  int playlistClassGuid, currentPlaylistNum; int[] playlistMaxId = new int[2]; long playlistMergeDialogId;
+ long playlistTopicId;
  boolean[] playlistEndReached = new boolean[2]; boolean loadingPlaylist, forceLoopCurrentPlaylist, playMusicAgain;
  public MessageObject playing; public boolean paused, accept = true; public int starts, cleanups, seeks, history, prefetch, pages;
  public MediaController() { instance = this; }
