@@ -549,6 +549,12 @@ the same absolute staged path and adapts its receipt to the public interface.
 Native send, cancel, retry, startup resend and ordinary document/GIF/music MIME
 cases remain required; host checks do not establish device behavior.
 
+### Delete my messages
+
+Open **Delete my messages…** in a group's menu to preview and delete your own
+messages for everyone. Choose a date range or keep All time, then follow the
+progress in the dock. [Details](docs/delete-my-messages.md).
+
 ### Building
 
 Compile where the required toolchain is available.

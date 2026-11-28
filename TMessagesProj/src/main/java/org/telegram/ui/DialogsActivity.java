@@ -4910,6 +4910,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             };
             fragmentContextViewWrapper.addView(fragmentContextView);
             topPanelLayout.setCallFragmentContextView(fragmentContextView);
+            org.telegram.messenger.purple.PurpleDeleteMineDock.install(topPanelLayout, this, 6);
 
             dialogsHintCell = new DialogsHintCell(context);
             dialogsHintCell.setBackground(Theme.getSelectorDrawable(false));

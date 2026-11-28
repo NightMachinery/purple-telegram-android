@@ -1103,6 +1103,19 @@
       "coverage": "Current complete selection/projection/navigation helpers and literal native tab, bind, refresh, swipe preparation and completion bodies over inert UI/account ports. Actual application Java compiles in the AGP gates; actual event loop and phone behavior are separate."
     },
     {
+      "name": "delete-mine",
+      "driver": "purple/tests/run_delete_mine.sh",
+      "args": [
+        "--output",
+        "{output}"
+      ],
+      "compiles": true,
+      "expects": {
+        "delete-mine:DELETE_MINE_CHECKS": 27
+      },
+      "coverage": "Production range math, admin path selection, batch capacity and isolation of rejected message IDs."
+    },
+    {
       "name": "sleep-timer",
       "driver": "purple/tests/run_sleep_timer.py",
       "args": [
