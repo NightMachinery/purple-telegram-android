@@ -6,7 +6,8 @@ All time is preselected. The rolling choices use elapsed time and the two
 custom dates include both full days in the device's time zone.
 
 The first dialog previews the group, count and method. A separate red action
-confirms deletion for everyone. Group admins can also select removal of their
+confirms deletion for everyone. The preview counts eligible search results because Telegram’s
+search total can include service messages. Group admins can also select removal of their
 own reactions across the whole group, regardless of the message date range.
 
 After confirmation the strip below the top bar shows the group and progress.

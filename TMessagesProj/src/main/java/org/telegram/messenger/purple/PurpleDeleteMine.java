@@ -16,7 +16,6 @@ import org.telegram.tgnet.tl.TL_update;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.function.IntConsumer;
 
 /** One active deletion per signed-in account. All job transitions run on the UI thread. */
@@ -119,19 +118,10 @@ public final class PurpleDeleteMine {
                     && isGroup(messages.getChat(-dialogId));
         }
 
-        public int count(PurpleDeleteMinePlan.Range range, IntConsumer callback) {
-            if (!isCurrent()) {
-                callback.accept(-1);
-                return 0;
-            }
-            return send(search(range, 0, 1), (response, error) ->
-                    callback.accept(isCurrent() && error == null ? messageCount(response, range) : -1));
-        }
-
-        public void cancelCount(int requestId) {
-            if (requestId != 0) {
-                connections.cancelRequest(requestId, true);
-            }
+        SearchCount count(PurpleDeleteMinePlan.Range range, boolean firstOnly, IntConsumer callback) {
+            SearchCount count = new SearchCount(this, range, firstOnly, callback);
+            count.readPage(0);
+            return count;
         }
 
         private TLRPC.TL_messages_search search(PurpleDeleteMinePlan.Range range, int offset, int limit) {
@@ -154,23 +144,71 @@ public final class PurpleDeleteMine {
                     && MessageObject.getPeerId(message.from_id) == self && range.includes(message.date);
         }
 
-        private int messageCount(TLObject response, PurpleDeleteMinePlan.Range range) {
+        private PurpleDeleteMinePlan.Page page(TLObject response, PurpleDeleteMinePlan.Range range, int offset) {
             if (!(response instanceof TLRPC.messages_Messages)
                     || response instanceof TLRPC.TL_messages_messagesNotModified) {
-                return -1;
+                return null;
             }
             TLRPC.messages_Messages result = (TLRPC.messages_Messages) response;
-            if (result instanceof TLRPC.TL_messages_messagesSlice
-                    || result instanceof TLRPC.TL_messages_channelMessages) {
-                return Math.max(0, result.count);
-            }
-            int count = 0;
+            boolean complete = offset == 0 && !result.inexact
+                    && (result instanceof TLRPC.TL_messages_messages || result.count == result.messages.size());
+            PurpleDeleteMinePlan.Page page = new PurpleDeleteMinePlan.Page(offset, complete);
             for (TLRPC.Message message : result.messages) {
-                if (matches(message, range)) {
-                    count++;
-                }
+                page.add(message.id, matches(message, range));
             }
-            return count;
+            return page;
+        }
+    }
+
+    // Telegram's search total can include service messages. Inspect the same
+    // records the batch deletion will target, and stop early for menu visibility.
+    final class SearchCount {
+        private final Target target;
+        private final PurpleDeleteMinePlan.Range range;
+        private final boolean firstOnly;
+        private final IntConsumer callback;
+        private int count;
+        private int requestId;
+        private boolean cancelled;
+
+        private SearchCount(Target target, PurpleDeleteMinePlan.Range range, boolean firstOnly, IntConsumer callback) {
+            this.target = target;
+            this.range = range;
+            this.firstOnly = firstOnly;
+            this.callback = callback;
+        }
+
+        private void readPage(int offset) {
+            if (!target.isCurrent()) {
+                callback.accept(-1);
+                return;
+            }
+            int limit = firstOnly && offset == 0 ? 1 : PurpleDeleteMinePlan.BATCH_SIZE;
+            requestId = send(target.search(range, offset, limit), (response, error) -> {
+                requestId = 0;
+                if (cancelled) {
+                    return;
+                }
+                PurpleDeleteMinePlan.Page page = target.isCurrent() && error == null ? target.page(response, range, offset) : null;
+                if (page == null) {
+                    callback.accept(-1);
+                    return;
+                }
+                count += page.size();
+                if (page.nextOffset() == 0 || firstOnly && count > 0) {
+                    callback.accept(count);
+                } else {
+                    readPage(page.nextOffset());
+                }
+            });
+        }
+
+        void cancel() {
+            cancelled = true;
+            if (requestId != 0) {
+                connections.cancelRequest(requestId, true);
+                requestId = 0;
+            }
         }
     }
 
@@ -326,9 +364,21 @@ public final class PurpleDeleteMine {
         }
 
         private void recount(Runnable next) {
-            request(target.search(range, 0, 1), false, (response, error) -> {
-                remaining = error == null ? target.messageCount(response, range) : -1;
-                if (remaining >= 0) {
+            recountPage(0, 0, next);
+        }
+
+        private void recountPage(int offset, int count, Runnable next) {
+            request(target.search(range, offset, PurpleDeleteMinePlan.BATCH_SIZE), false, (response, error) -> {
+                PurpleDeleteMinePlan.Page page = error == null ? target.page(response, range, offset) : null;
+                if (page == null) {
+                    remaining = -1;
+                } else {
+                    int eligible = count + page.size();
+                    if (page.nextOffset() != 0) {
+                        recountPage(page.nextOffset(), eligible, next);
+                        return;
+                    }
+                    remaining = eligible;
                     deleted = Math.max(0, total - remaining);
                     changed();
                 }
@@ -390,28 +440,15 @@ public final class PurpleDeleteMine {
 
         private void searchPage() {
             request(target.search(range, offset, PurpleDeleteMinePlan.BATCH_SIZE), false, (response, error) -> {
-                if (error != null || !(response instanceof TLRPC.messages_Messages)
-                        || response instanceof TLRPC.TL_messages_messagesNotModified) {
+                PurpleDeleteMinePlan.Page page = error == null ? target.page(response, range, offset) : null;
+                if (page == null) {
                     failed = true;
                     recountResult();
                     return;
                 }
-                ArrayList<TLRPC.Message> page = ((TLRPC.messages_Messages) response).messages;
-                LinkedHashSet<Integer> ids = new LinkedHashSet<>();
-                int oldest = Integer.MAX_VALUE;
-                for (TLRPC.Message message : page) {
-                    if (message.id > 0 && (offset == 0 || message.id < offset)) {
-                        oldest = Math.min(oldest, message.id);
-                        if (target.matches(message, range)) {
-                            ids.add(message.id);
-                        }
-                    }
-                }
-                searchedToEnd = oldest == Integer.MAX_VALUE;
-                if (!searchedToEnd) {
-                    offset = oldest;
-                }
-                batches.add(new ArrayList<>(ids));
+                offset = page.nextOffset();
+                searchedToEnd = offset == 0;
+                batches.add(page.ids());
                 nextBatch();
             });
         }

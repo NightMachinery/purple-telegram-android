@@ -1111,7 +1111,7 @@
       ],
       "compiles": true,
       "expects": {
-        "delete-mine:DELETE_MINE_CHECKS": 27
+        "delete-mine:DELETE_MINE_CHECKS": 34
       },
       "coverage": "Production range math, admin path selection, batch capacity and isolation of rejected message IDs."
     },

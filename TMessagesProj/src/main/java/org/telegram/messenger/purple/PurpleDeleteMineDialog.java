@@ -7,6 +7,7 @@ import static org.telegram.messenger.LocaleController.getString;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.text.BidiFormatter;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -58,7 +59,7 @@ public final class PurpleDeleteMineDialog {
             }
         });
         menu.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-            private int request;
+            private PurpleDeleteMine.SearchCount request;
             private int revision;
             private final NotificationCenter notifications = NotificationCenter.getInstance(fragment.getCurrentAccount());
             private final NotificationCenter.NotificationCenterDelegate observer = (id, account, args) -> {
@@ -75,11 +76,13 @@ public final class PurpleDeleteMineDialog {
             };
 
             private void refresh() {
-                target.cancelCount(request);
+                if (request != null) {
+                    request.cancel();
+                }
                 int generation = ++revision;
-                request = target.count(PurpleDeleteMinePlan.ALL_TIME, count -> {
+                request = target.count(PurpleDeleteMinePlan.ALL_TIME, true, count -> {
                     if (generation == revision) {
-                        request = 0;
+                        request = null;
                         item.setVisibility(count > 0 ? View.VISIBLE : View.GONE);
                     }
                 });
@@ -97,8 +100,10 @@ public final class PurpleDeleteMineDialog {
                 notifications.removeObserver(observer, NotificationCenter.messageReceivedByServer);
                 notifications.removeObserver(observer, NotificationCenter.messagesDeleted);
                 revision++;
-                target.cancelCount(request);
-                request = 0;
+                if (request != null) {
+                    request.cancel();
+                }
+                request = null;
             }
         });
     }
@@ -125,7 +130,7 @@ public final class PurpleDeleteMineDialog {
     private LocalDate to;
     private PurpleDeleteMinePlan.Range range = PurpleDeleteMinePlan.ALL_TIME;
     private int count;
-    private int request;
+    private PurpleDeleteMine.SearchCount request;
     private int revision;
     private boolean reactions;
 
@@ -188,7 +193,9 @@ public final class PurpleDeleteMineDialog {
                 .create();
         if (fragment.showDialog(dialog, unused -> {
             revision++;
-            target.cancelCount(request);
+            if (request != null) {
+                request.cancel();
+            }
             if (picker != null) {
                 picker.dismiss();
             }
@@ -202,6 +209,7 @@ public final class PurpleDeleteMineDialog {
         view.setTextSize(size);
         view.setTextColor(Theme.getColor(color, theme));
         view.setTextDirection(View.TEXT_DIRECTION_LOCALE);
+        view.setGravity(LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
         return view;
     }
 
@@ -248,8 +256,10 @@ public final class PurpleDeleteMineDialog {
     }
 
     private void refreshPreview() {
-        target.cancelCount(request);
-        request = 0;
+        if (request != null) {
+            request.cancel();
+        }
+        request = null;
         int generation = ++revision;
         count = 0;
         View next = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
@@ -277,11 +287,11 @@ public final class PurpleDeleteMineDialog {
 
         method.setText(getString(target.usesFastPath(range) ? R.string.PurpleDeleteMineFast : R.string.PurpleDeleteMineBatch));
         preview.setText(getString(R.string.PurpleDeleteMineCounting));
-        request = target.count(range, result -> {
+        request = target.count(range, false, result -> {
             if (generation != revision) {
                 return;
             }
-            request = 0;
+            request = null;
             count = result;
             if (count > 0) {
                 preview.setText(previewText());

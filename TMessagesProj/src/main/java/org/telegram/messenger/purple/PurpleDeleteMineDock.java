@@ -5,7 +5,6 @@ import static org.telegram.messenger.LocaleController.formatString;
 import static org.telegram.messenger.LocaleController.getString;
 
 import android.content.Context;
-import android.graphics.Color;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
@@ -13,6 +12,8 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+
+import androidx.core.graphics.ColorUtils;
 
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessagesController;
@@ -173,7 +174,7 @@ public final class PurpleDeleteMineDock extends FrameLayout implements Notificat
         cancel.setTextColor(accent);
         neutralIcon.setColorFilter(accent);
         progress.setProgressColor(accent);
-        progress.setBackColor(Color.TRANSPARENT);
+        progress.setBackColor(ColorUtils.setAlphaComponent(accent, 48));
 
         boolean active = job.status() == PurpleDeleteMine.Status.RUNNING
                 || job.status() == PurpleDeleteMine.Status.STOPPING;

@@ -44,6 +44,28 @@ public final class PurpleDeleteMinePlanTest {
         check(!PurpleDeleteMinePlan.useFastPath(true, true, custom), "custom range uses batches");
         check(!PurpleDeleteMinePlan.useFastPath(true, true, PurpleDeleteMinePlan.recent(now, 1)), "rolling range uses batches");
 
+        PurpleDeleteMinePlan.Page page = new PurpleDeleteMinePlan.Page(0, false);
+        page.add(6, true);
+        page.add(5, false); // Service message
+        page.add(4, true);
+        page.add(4, true);
+        page.add(3, false); // Service message at the page boundary
+        check(page.size() == 2, "counts only eligible unique messages");
+        check(page.ids().equals(Arrays.asList(6, 4)), "deletion uses the same filtered IDs");
+        check(page.nextOffset() == 3, "service messages can advance the search cursor");
+
+        PurpleDeleteMinePlan.Page older = new PurpleDeleteMinePlan.Page(3, false);
+        older.add(4, true);
+        older.add(3, true);
+        older.add(2, false);
+        older.add(-1, true);
+        check(older.size() == 0, "drops repeated, service and invalid IDs on later pages");
+        check(older.nextOffset() == 2, "a service-only page does not stop the scan");
+        PurpleDeleteMinePlan.Page last = new PurpleDeleteMinePlan.Page(0, true);
+        last.add(1, true);
+        check(last.size() == 1 && last.nextOffset() == 0, "counts a complete response without paging");
+        check(new PurpleDeleteMinePlan.Page(2, false).nextOffset() == 0, "empty response ends pagination");
+
         PurpleDeleteMinePlan.Batches batches = new PurpleDeleteMinePlan.Batches();
         ArrayList<Integer> ids = new ArrayList<>();
         for (int i = 205; i > 0; i--) {
