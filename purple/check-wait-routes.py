@@ -43,7 +43,8 @@ expected = {
     "apply": {"org/telegram/ui/PurplePeekControls.java": 1,
         "org/telegram/messenger/purple/PurpleGlobalAccountChoice.java": 2,
         "org/telegram/messenger/purple/PurpleAppWideRemoval.java": 2,
-        "org/telegram/messenger/purple/PurpleWriter.java": 17},
+        # Includes the app-wide floating round size setter.
+        "org/telegram/messenger/purple/PurpleWriter.java": 18},
 }
 noncode = re.compile(r'""".*?"""|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|/\*.*?\*/|//[^\n]*', re.S)
 found = {name: {} for name in expected}
