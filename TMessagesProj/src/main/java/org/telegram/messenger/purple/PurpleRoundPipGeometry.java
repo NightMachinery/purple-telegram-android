@@ -14,10 +14,10 @@ public final class PurpleRoundPipGeometry {
     public final int top;
     private final int margin;
 
-    public PurpleRoundPipGeometry(int width, int height, int actionBar, int margin, int chatDiameter, int percent) {
-        int shortSide = Math.min(width, height);
-        int requested = percent == 0 ? chatDiameter : Math.round(shortSide * percent / 100f);
-        this.margin = Math.min(margin, Math.max(0, (shortSide - 3) / 2));
+    public PurpleRoundPipGeometry(int width, int height, int screenShortSide, int actionBar,
+            int margin, int chatDiameter, int percent) {
+        int requested = percent == 0 ? chatDiameter : Math.round(screenShortSide * percent / 100f);
+        this.margin = Math.min(margin, Math.max(0, (Math.min(width, height) - 3) / 2));
         top = Math.min(actionBar, Math.max(0, height - 2 * this.margin - 3));
         int available = Math.max(1, Math.min(width, height - top) - 2 * this.margin);
         // The stock 120dp player has 3dp of shadow space on each side.

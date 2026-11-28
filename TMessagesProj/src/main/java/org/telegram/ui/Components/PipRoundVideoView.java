@@ -47,7 +47,6 @@ import org.telegram.messenger.MediaController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.UserConfig;
-import org.telegram.ui.ActionBar.ActionBar;
 
 import java.util.ArrayList;
 
@@ -129,27 +128,23 @@ public class PipRoundVideoView implements NotificationCenter.NotificationCenterD
                     } else if (dragging) {
                         windowLayoutParams.x += dx;
                         windowLayoutParams.y += dy;
-                        int maxDiff = videoWidth / 2;
+                        int maxDiff = Math.max(1, videoWidth / 2);
+                        int maxX = purple.maxX();
                         if (windowLayoutParams.x < -maxDiff) {
                             windowLayoutParams.x = -maxDiff;
-                        } else if (windowLayoutParams.x > AndroidUtilities.displaySize.x - windowLayoutParams.width + maxDiff) {
-                            windowLayoutParams.x = AndroidUtilities.displaySize.x - windowLayoutParams.width + maxDiff;
+                        } else if (windowLayoutParams.x > maxX + maxDiff) {
+                            windowLayoutParams.x = maxX + maxDiff;
                         }
                         float alpha = 1.0f;
                         if (windowLayoutParams.x < 0) {
                             alpha = 1.0f + windowLayoutParams.x / (float) maxDiff * 0.5f;
-                        } else if (windowLayoutParams.x > AndroidUtilities.displaySize.x - windowLayoutParams.width) {
-                            alpha = 1.0f - (windowLayoutParams.x - AndroidUtilities.displaySize.x + windowLayoutParams.width) / (float) maxDiff * 0.5f;
+                        } else if (windowLayoutParams.x > maxX) {
+                            alpha = 1.0f - (windowLayoutParams.x - maxX) / (float) maxDiff * 0.5f;
                         }
                         if (windowView.getAlpha() != alpha) {
                             windowView.setAlpha(alpha);
                         }
-                        maxDiff = 0;
-                        if (windowLayoutParams.y < -maxDiff) {
-                            windowLayoutParams.y = -maxDiff;
-                        } else if (windowLayoutParams.y > AndroidUtilities.displaySize.y - windowLayoutParams.height + maxDiff) {
-                            windowLayoutParams.y = AndroidUtilities.displaySize.y - windowLayoutParams.height + maxDiff;
-                        }
+                        windowLayoutParams.y = Math.min(purple.maxY(), Math.max(0, windowLayoutParams.y));
                         windowManager.updateViewLayout(windowView, windowLayoutParams);
                         startX = x;
                         startY = y;
@@ -180,7 +175,7 @@ public class PipRoundVideoView implements NotificationCenter.NotificationCenterD
         };
         windowView.setWillNotDraw(false);
 
-        videoWidth = videoHeight = purple.update();
+        videoWidth = videoHeight = purple.update(activity);
 
         if (Build.VERSION.SDK_INT >= 21) {
             aspectRatioFrameLayout = new AspectRatioFrameLayout(activity) {
@@ -280,6 +275,7 @@ public class PipRoundVideoView implements NotificationCenter.NotificationCenterD
             windowLayoutParams.gravity = Gravity.TOP | Gravity.LEFT;
             windowLayoutParams.type = WindowManager.LayoutParams.LAST_APPLICATION_WINDOW;
             windowLayoutParams.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS;
+            purple.fitWindowInsets(windowLayoutParams);
             AndroidUtilities.setPreferredMaxRefreshRate(windowManager, windowView, windowLayoutParams);
             windowManager.addView(windowView, windowLayoutParams);
         } catch (Exception e) {
@@ -347,7 +343,7 @@ public class PipRoundVideoView implements NotificationCenter.NotificationCenterD
 
     public void onConfigurationChanged() {
         if (snapAnimation != null) snapAnimation.cancel();
-        windowLayoutParams.width = windowLayoutParams.height = videoWidth = videoHeight = purple.update();
+        windowLayoutParams.width = windowLayoutParams.height = videoWidth = videoHeight = purple.update(parentActivity);
         aspectRatioFrameLayout.setLayoutParams(purple.videoLayout());
         windowView.invalidate();
         int sidex = preferences.getInt("sidex", 1);
@@ -422,6 +418,7 @@ public class PipRoundVideoView implements NotificationCenter.NotificationCenterD
     private void animateToBoundsMaybe() {
         int startX = purple.position(true, 0, 0);
         int endX = purple.position(true, 1, 0);
+        int maxX = purple.maxX();
         int startY = purple.position(false, 0, 0);
         int endY = purple.position(false, 1, 0);
         ArrayList<Animator> animators = null;
@@ -437,7 +434,7 @@ public class PipRoundVideoView implements NotificationCenter.NotificationCenterD
                 animators.add(ObjectAnimator.ofFloat(windowView, View.ALPHA, 1.0f));
             }
             animators.add(ObjectAnimator.ofInt(this, "x", startX));
-        } else if (Math.abs(endX - windowLayoutParams.x) <= maxDiff || windowLayoutParams.x > AndroidUtilities.displaySize.x - videoWidth && windowLayoutParams.x < AndroidUtilities.displaySize.x - videoWidth / 4 * 3) {
+        } else if (Math.abs(endX - windowLayoutParams.x) <= maxDiff || windowLayoutParams.x > maxX && windowLayoutParams.x < maxX + videoWidth / 4) {
             if (animators == null) {
                 animators = new ArrayList<>();
             }
@@ -453,7 +450,7 @@ public class PipRoundVideoView implements NotificationCenter.NotificationCenterD
             if (windowLayoutParams.x < 0) {
                 animators.add(ObjectAnimator.ofInt(this, "x", -videoWidth));
             } else {
-                animators.add(ObjectAnimator.ofInt(this, "x", AndroidUtilities.displaySize.x));
+                animators.add(ObjectAnimator.ofInt(this, "x", maxX + videoWidth));
             }
             slideOut = true;
         } else {
@@ -461,7 +458,7 @@ public class PipRoundVideoView implements NotificationCenter.NotificationCenterD
             editor.putInt("sidex", 2);
         }
         if (!slideOut) {
-            if (Math.abs(startY - windowLayoutParams.y) <= maxDiff || windowLayoutParams.y <= ActionBar.getCurrentActionBarHeight()) {
+            if (Math.abs(startY - windowLayoutParams.y) <= maxDiff || windowLayoutParams.y <= purple.top()) {
                 if (animators == null) {
                     animators = new ArrayList<>();
                 }

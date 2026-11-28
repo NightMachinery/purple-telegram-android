@@ -915,7 +915,7 @@
         "core:MEDIA_QUEUE_CORE_CHECKS": 60,
         "pins:MEDIA_HOOK_PINS": 18,
         "pip:MEDIA_PIP_CHECKS": 40,
-        "pipsize:MEDIA_PIP_SIZE_CHECKS": 31,
+        "pipsize:MEDIA_PIP_SIZE_CHECKS": 50,
         "queue:MEDIA_QUEUE_CHECKS": 28,
         "restart:MEDIA_RESTART_CHECKS": 37,
         "seek:MEDIA_SEEK_CHECKS": 70,

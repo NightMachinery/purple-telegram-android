@@ -449,8 +449,9 @@ and use `"chat"`. Each client reads its own key independently.
 
 - `PurpleRoundPipGeometry` takes the in-chat diameter from Telegram or
   computes the chosen percentage of the current short side. It fits the
-  circle and its shadow inside the display margins and leaves room for the
-  action bar where space permits. On rotation the window recalculates both
+  circle and its shadow inside the overlay window’s safe frame, excluding
+  system bars and display cutouts. It leaves room for the action bar where
+  space permits. On rotation the window recalculates both
   the size and its saved edge or proportional position.
 - The sizing hooks are in `PipRoundVideoView.java`, which owns the overlay
   window and its touch handling. `PurpleRoundPipSize` supplies the window size,

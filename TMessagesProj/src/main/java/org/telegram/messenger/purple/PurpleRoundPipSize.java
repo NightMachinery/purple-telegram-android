@@ -1,9 +1,17 @@
 package org.telegram.messenger.purple;
 
+import android.annotation.TargetApi;
+import android.app.Activity;
 import android.graphics.Canvas;
+import android.graphics.Insets;
 import android.graphics.Paint;
+import android.graphics.Rect;
 import android.graphics.RectF;
+import android.os.Build;
 import android.view.Gravity;
+import android.view.WindowInsets;
+import android.view.WindowManager;
+import android.view.WindowMetrics;
 import android.widget.FrameLayout;
 
 import org.telegram.messenger.AndroidUtilities;
@@ -18,14 +26,69 @@ public final class PurpleRoundPipSize {
     private final RectF progressBounds = new RectF();
     private PurpleRoundPipGeometry geometry;
 
-    public static PurpleRoundPipGeometry forDisplay(int percent) {
-        return new PurpleRoundPipGeometry(AndroidUtilities.displaySize.x, AndroidUtilities.displaySize.y,
-                ActionBar.getCurrentActionBarHeight(), AndroidUtilities.dp(10), AndroidUtilities.roundMessageSize, percent);
+    public static PurpleRoundPipGeometry forDisplay(Activity activity, int percent) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            return forWindow(activity, percent);
+        }
+        int width = AndroidUtilities.displaySize.x;
+        int height = AndroidUtilities.displaySize.y;
+        int shortSide = Math.min(width, height);
+        if (Build.VERSION.SDK_INT >= 28) {
+            Rect visible = new Rect();
+            activity.getWindow().getDecorView().getWindowVisibleDisplayFrame(visible);
+            if (!visible.isEmpty() && (visible.width() > visible.height()) == (width > height)) {
+                width = Math.min(width, visible.width());
+                height = Math.min(height, visible.height());
+            }
+        }
+        return geometry(width, height, shortSide, percent);
     }
 
-    public int update() {
-        geometry = forDisplay(PurpleCore.floatingRoundSizeMobilePercent());
+    @TargetApi(30)
+    private static PurpleRoundPipGeometry forWindow(Activity activity, int percent) {
+        WindowMetrics metrics = activity.getWindowManager().getCurrentWindowMetrics();
+        Rect bounds = metrics.getBounds();
+        Insets insets = metrics.getWindowInsets().getInsetsIgnoringVisibility(fitInsetsTypes());
+        return geometry(bounds.width() - insets.left - insets.right,
+                bounds.height() - insets.top - insets.bottom,
+                Math.min(bounds.width(), bounds.height()), percent);
+    }
+
+    private static PurpleRoundPipGeometry geometry(int width, int height, int shortSide, int percent) {
+        return new PurpleRoundPipGeometry(width, height, shortSide, ActionBar.getCurrentActionBarHeight(),
+                AndroidUtilities.dp(10), AndroidUtilities.roundMessageSize, percent);
+    }
+
+    @TargetApi(30)
+    private static int fitInsetsTypes() {
+        return WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout();
+    }
+
+    public void fitWindowInsets(WindowManager.LayoutParams params) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            // WindowManager positions x and y inside its inset frame. Use
+            // exactly the same frame for size, drag bounds and snap positions.
+            params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+            params.setFitInsetsTypes(fitInsetsTypes());
+            params.setFitInsetsIgnoringVisibility(true);
+        }
+    }
+
+    public int update(Activity activity) {
+        geometry = forDisplay(activity, PurpleCore.floatingRoundSizeMobilePercent());
         return geometry.windowSize;
+    }
+
+    public int maxX() {
+        return geometry.maxX;
+    }
+
+    public int maxY() {
+        return geometry.maxY;
+    }
+
+    public int top() {
+        return geometry.top;
     }
 
     public float textureScale() {

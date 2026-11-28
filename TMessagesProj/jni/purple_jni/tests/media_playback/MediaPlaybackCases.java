@@ -122,21 +122,25 @@ public final class MediaPlaybackCases {
     }
 
     static void pipSize() {
-        PurpleRoundPipGeometry portrait = new PurpleRoundPipGeometry(1080, 2200, 150, 30, 648, 0);
+        PurpleRoundPipGeometry portrait = new PurpleRoundPipGeometry(1080, 2200, 1080, 150, 30, 648, 0);
         check(portrait.diameter == 648, "default matches the chat bubble");
         check(portrait.padding == 16, "padding scales from the stock player");
         check(portrait.position(true, 0, 0) == 30, "keep the left margin");
         check(portrait.position(false, 0, 0) == 180, "leave room for the action bar");
         check(portrait.position(true, 1, 0) + portrait.windowSize == 1050, "keep the right margin");
         check(portrait.position(false, 1, 0) + portrait.windowSize == 2170, "keep the bottom margin");
-        PurpleRoundPipGeometry small = new PurpleRoundPipGeometry(1080, 2200, 150, 30, 648, 30);
+        PurpleRoundPipGeometry small = new PurpleRoundPipGeometry(1080, 2200, 1080, 150, 30, 648, 30);
         check(small.diameter == 324, "30 percent of the short side");
-        PurpleRoundPipGeometry landscape = new PurpleRoundPipGeometry(2200, 1080, 150, 30, 648, 90);
+        PurpleRoundPipGeometry landscape = new PurpleRoundPipGeometry(2272, 954, 1080, 150, 30, 648, 90);
         check(landscape.diameter < 972, "clamp the large round in landscape");
-        check(landscape.windowSize + 150 + 60 <= 1080, "reserve margins and action bar");
+        check(landscape.windowSize + 150 + 60 <= 954, "reserve margins and action bar");
+        check(128 + landscape.position(true, 1, 0) + landscape.windowSize == 2370,
+                "right edge accounts for the WindowManager origin at the left cutout");
+        PurpleRoundPipGeometry smallLandscape = new PurpleRoundPipGeometry(2272, 954, 1080, 150, 30, 648, 30);
+        check(smallLandscape.diameter == 324, "the percentage uses full screen size before the inset clamp");
         check(landscape.diameter > 648, "the clamped large setting is larger than the default");
         for (PurpleRoundPipGeometry geometry : new PurpleRoundPipGeometry[]{portrait, small, landscape,
-                new PurpleRoundPipGeometry(80, 50, 80, 30, 648, 95)}) {
+                new PurpleRoundPipGeometry(80, 50, 50, 80, 30, 648, 95)}) {
             for (boolean horizontal : new boolean[]{true, false}) {
                 int start = geometry.position(horizontal, 0, 0);
                 int end = geometry.position(horizontal, 1, 0);

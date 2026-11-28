@@ -4,6 +4,7 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.LocaleController.formatString;
 import static org.telegram.messenger.LocaleController.getString;
 
+import android.app.Activity;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.DashPathEffect;
@@ -42,7 +43,7 @@ final class PurpleRoundPipSettings {
     }
 
     static void show(BaseFragment fragment, IntConsumer save) {
-        Context context = fragment.getParentActivity();
+        Activity context = fragment.getParentActivity();
         if (context == null) return;
         int initial = PurpleCore.floatingRoundSizeMobilePercent();
         Theme.ResourcesProvider resources = fragment.getResourceProvider();
@@ -75,7 +76,7 @@ final class PurpleRoundPipSettings {
                 custom.setChecked(useCustom, animate);
                 slider.setEnabled(useCustom);
                 slider.setAlpha(useCustom ? 1f : 0.45f);
-                preview.diameter = PurpleRoundPipSize.forDisplay(useCustom ? percent : 0).diameter;
+                preview.diameter = PurpleRoundPipSize.forDisplay(context, useCustom ? percent : 0).diameter;
                 preview.invalidate();
                 int diameterDp = Math.round(preview.diameter / AndroidUtilities.density);
                 actual.setText(useCustom
@@ -149,10 +150,12 @@ final class PurpleRoundPipSettings {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final DashPathEffect dashes = new DashPathEffect(new float[]{dp(3), dp(3)}, 0);
         private final Theme.ResourcesProvider resources;
+        private final Activity activity;
         int diameter;
 
-        SizePreview(Context context, Theme.ResourcesProvider resources) {
-            super(context);
+        SizePreview(Activity activity, Theme.ResourcesProvider resources) {
+            super(activity);
+            this.activity = activity;
             this.resources = resources;
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         }
@@ -160,7 +163,7 @@ final class PurpleRoundPipSettings {
         @Override
         protected void onDraw(Canvas canvas) {
             int stock = dp(PurpleRoundPipSize.STOCK_DP);
-            int largest = Math.max(stock, PurpleRoundPipSize.forDisplay(MAX).diameter);
+            int largest = Math.max(stock, PurpleRoundPipSize.forDisplay(activity, MAX).diameter);
             float scale = (Math.min(getWidth(), getHeight()) - dp(12)) / (float) largest;
             if (scale <= 0) return;
             float x = getWidth() / 2f;
