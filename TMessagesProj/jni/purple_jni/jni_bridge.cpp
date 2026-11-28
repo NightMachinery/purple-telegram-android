@@ -2022,6 +2022,36 @@ Java_org_telegram_messenger_purple_PurpleCore_seekStepSecondsNative(
 	return jint(gate.settings.playback.seekStepSeconds);
 }
 
+extern "C" JNIEXPORT jstring JNICALL
+Java_org_telegram_messenger_purple_PurpleCore_timePulseSettingsNative(JNIEnv *env, jclass) {
+	auto &gate = TheGate();
+	const auto settings = [&] {
+		const auto lock = std::lock_guard(gate.mutex);
+		return gate.settings.timePulse;
+	}();
+	auto cycle = QJsonArray();
+	for (const auto level : settings.cycle) {
+		cycle.append(int(level));
+	}
+	auto levels = QJsonArray();
+	for (const auto &look : settings.levels) {
+		levels.append(QJsonObject{
+			{ QStringLiteral("color"), look.color },
+			{ QStringLiteral("strength"), look.strength },
+			{ QStringLiteral("breaths"), look.breaths },
+		});
+	}
+	return ToJava(env, QString::fromUtf8(QJsonDocument(QJsonObject{
+		{ QStringLiteral("enabled"), settings.enabled },
+		{ QStringLiteral("label"), settings.label },
+		{ QStringLiteral("interval"), settings.intervalSeconds },
+		{ QStringLiteral("idle_after"), settings.idleAfterSeconds },
+		{ QStringLiteral("reset_after"), settings.resetAfterSeconds },
+		{ QStringLiteral("cycle"), cycle },
+		{ QStringLiteral("levels"), levels },
+	}).toJson(QJsonDocument::Compact)));
+}
+
 extern "C" JNIEXPORT jint JNICALL
 Java_org_telegram_messenger_purple_PurpleCore_floatingRoundSizeMobilePercentNative(
 		JNIEnv *,

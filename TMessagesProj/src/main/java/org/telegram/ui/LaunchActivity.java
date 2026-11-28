@@ -291,6 +291,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     private final ArrayList<BaseFragment> layerFragmentsStack = new ArrayList<>();
     private final ArrayList<BaseFragment> rightFragmentsStack = new ArrayList<>();
     private ViewTreeObserver.OnGlobalLayoutListener onGlobalLayoutListener;
+    private final PurpleTimePulse purpleTimePulse = new PurpleTimePulse(this);
     private ArrayList<Parcelable> importingStickers;
     private ArrayList<String> importingStickersEmoji;
     private String importingStickersSoftware;
@@ -6859,6 +6860,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         org.telegram.messenger.purple.PurpleSyncAuto.background();
         // Purple: see PurpleScreenTime#foreground
         org.telegram.messenger.purple.PurpleScreenTime.foreground(false);
+        purpleTimePulse.pause();
         int account = currentAccount;
         Utilities.stageQueue.postRunnable(() -> {
             ApplicationLoader.mainInterfacePausedStageQueue = true;
@@ -7112,6 +7114,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         ApplicationLoader.mainInterfacePaused = false;
         // Purple: see PurpleScreenTime#foreground
         org.telegram.messenger.purple.PurpleScreenTime.foreground(true);
+        purpleTimePulse.resume();
         org.telegram.messenger.purple.PurpleSyncAuto.foreground();
         MessagesController.getInstance(currentAccount).sortDialogs(null);
         showLanguageAlert(false);
@@ -8570,6 +8573,12 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             return true;
         }
         return false;
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        purpleTimePulse.touch(event);
+        return super.dispatchTouchEvent(event);
     }
 
     @Override

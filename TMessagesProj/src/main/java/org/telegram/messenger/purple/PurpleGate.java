@@ -597,6 +597,7 @@ public final class PurpleGate {
         // event lands at the moment the resolution changed and not after a
         // chat list rebuild.
         PurpleScreenTime.onLoaded(next);
+        PurpleTimePulseSettings.onSettingsReloaded();
         refreshOverrideTimer(next);
         rebuildViewFilters(next);
         PurpleFolderProjection.publish(next, generation);

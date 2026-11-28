@@ -1104,6 +1104,18 @@
       "coverage": "Current complete selection/projection/navigation helpers and literal native tab, bind, refresh, swipe preparation and completion bodies over inert UI/account ports. Actual application Java compiles in the AGP gates; actual event loop and phone behavior are separate."
     },
     {
+      "name": "time-pulse",
+      "driver": "purple/tests/run_time_pulse.sh",
+      "args": [
+        "--output",
+        "{output}"
+      ],
+      "compiles": true,
+      "expects": {
+        "time-pulse:TIME_PULSE_CLOCK_CHECKS": 160
+      }
+    },
+    {
       "name": "delete-mine",
       "driver": "purple/tests/run_delete_mine.sh",
       "args": [

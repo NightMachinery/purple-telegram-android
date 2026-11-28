@@ -94,6 +94,20 @@ public final class PurpleScreenTime {
 
     /** Whether the app is in front of the user with the screen on. */
     private static boolean foreground;
+    private static long lastForegroundTouch = -1;
+
+    public static boolean inForeground() {
+        return foreground;
+    }
+
+    public static long lastForegroundTouch() {
+        return lastForegroundTouch;
+    }
+
+    /** Physical window input in monotonic time, available even with logging disabled. */
+    public static void recordForegroundTouch(long elapsedRealtime) {
+        if (foreground) lastForegroundTouch = elapsedRealtime;
+    }
 
     /** The chat in front, or zero for "elsewhere" - the list, search, settings. */
     private static long dialogId;

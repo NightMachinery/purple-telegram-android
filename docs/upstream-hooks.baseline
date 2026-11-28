@@ -95,7 +95,7 @@ file TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java 279 96 44
 file TMessagesProj/src/main/java/org/telegram/ui/ExternalActionActivity.java 2 0 2
 file TMessagesProj/src/main/java/org/telegram/ui/FilterCreateActivity.java 1 1 1
 file TMessagesProj/src/main/java/org/telegram/ui/FiltersSetupActivity.java 5 5 5
-file TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java 18 2 10
+file TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java 27 2 12
 file TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java 4 2 2
 file TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java 10 9 6
 file TMessagesProj/src/main/java/org/telegram/ui/MultiContactsSelectorBottomSheet.java 1 1 1

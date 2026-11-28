@@ -170,6 +170,7 @@ public final class PurpleCore {
 
     private static native int seekStepSecondsNative();
     private static native int floatingRoundSizeMobilePercentNative();
+    private static native String timePulseSettingsNative();
     private static native String setFloatingRoundSizeMobileNative(byte[] settingsUtf8, int percent);
     private static native int voiceContinuationSettingsNative();
     private static native int voiceContinuationDecisionNative(int mode, boolean outgoing, boolean unheard, boolean kept);
@@ -1445,6 +1446,16 @@ public final class PurpleCore {
         try { return splice(mediaReplySpliceNative(settings, row, key, value)); }
         catch (UnsatisfiedLinkError | RuntimeException e) {
             return new SpliceResult(null, false, "media auto-reply settings are unavailable");
+        }
+    }
+
+    public static String timePulseSettings() {
+        try {
+            if (!loaded) ensureLoaded();
+            return timePulseSettingsNative();
+        } catch (UnsatisfiedLinkError | RuntimeException e) {
+            FileLog.e(e);
+            return null;
         }
     }
 

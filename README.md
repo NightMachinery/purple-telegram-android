@@ -1733,6 +1733,9 @@ foreground resume stays after `onResumeStaticCallback` and before
 pause differs from fragment pause during navigation. `ScreenReceiver` ends
 foreground time on screen-off; screen-on alone does not restart it.
 
+**Time pulse** reminds you how long you have actively used Purple with a
+touch-through glow. See [time-pulse settings](docs/time-pulse.md).
+
 **Screen time** is `[screen_time]`, and it is off until `enabled_p = true` says
 otherwise - it is a record of what you looked at and for how long, and nothing
 should start keeping one of those because a version number moved. With it on,

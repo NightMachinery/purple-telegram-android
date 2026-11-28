@@ -457,6 +457,7 @@ public class PurpleScreenTimeCover extends FrameLayout {
 
     public PurpleScreenTimeCover(Context context) {
         super(context);
+        PurpleTimePulse.observeCover(this);
         setFocusableInTouchMode(true);
         // Opaque, and it swallows every touch that reaches it - see
         // onTouchEvent. It follows the composer in the child order, while the

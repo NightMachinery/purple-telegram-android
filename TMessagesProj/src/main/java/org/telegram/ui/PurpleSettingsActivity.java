@@ -231,6 +231,7 @@ public class PurpleSettingsActivity extends UniversalFragment
         // first act is to take up more of the screen would be a poor joke. The
         // line is computed in the background and the row redraws when it lands,
         // because this screen is not going to wait on a log parse to appear.
+        items.add(UItem.asButton(PurpleTimePulseActivity.ENTRY, getString(R.string.PurpleTimePulse)));
         items.add(UItem.asButton(ROW_SCREEN_TIME, getString(R.string.PurpleScreenTimeRow),
                 PurpleScreenTimeActivity.digest(() -> {
                     if (listView != null) {
@@ -500,6 +501,12 @@ public class PurpleSettingsActivity extends UniversalFragment
         if (item.id == ROW_MEDIA_RECORDING || item.id == ROW_RECORDING_BIN) {
             recordingBinCount = -1;
             presentFragment(item.id == ROW_MEDIA_RECORDING ? new PurpleRecordingSettingsActivity() : new PurpleRecordingBinActivity());
+            return;
+        }
+        if (item.id == PurpleTimePulseActivity.ENTRY) {
+            final PurpleTimePulseActivity screen = new PurpleTimePulseActivity();
+            screen.setCurrentAccount(currentAccount);
+            presentFragment(screen);
             return;
         }
         if (PurpleArchiveUI.click(this, item.id)) return;

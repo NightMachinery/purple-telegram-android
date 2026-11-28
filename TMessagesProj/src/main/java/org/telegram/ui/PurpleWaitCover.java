@@ -23,6 +23,7 @@ final class PurpleWaitCover extends FrameLayout {
     PurpleWaitCover(Context context, String heading, String breakdown, String actionName,
             Runnable confirm, Runnable cancel) {
         super(context);
+        PurpleTimePulse.observeCover(this);
         setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
         countdown = new LinearLayout(context);
         countdown.setOrientation(LinearLayout.VERTICAL);
