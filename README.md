@@ -559,8 +559,9 @@ cases remain required; host checks do not establish device behavior.
 ### Delete my messages
 
 Open **Delete my messages…** in a group's menu to preview and delete your own
-messages for everyone. Choose a date range or keep All time, then follow the
-progress in the dock. [Details](docs/delete-my-messages.md).
+messages for everyone. Combine date, content, origin, replies and pinned
+protection, then check the newest matches before confirming. Follow progress
+or cancel from the dock. [Details](docs/delete-my-messages.md).
 
 ### Building
 

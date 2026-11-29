@@ -41,8 +41,101 @@ final class PurpleDeleteMinePlan {
                 Math.toIntExact(to.plusDays(1).atStartOfDay(zone).toEpochSecond()));
     }
 
-    static boolean useFastPath(boolean supergroup, boolean canDeleteMessages, Range range) {
-        return supergroup && canDeleteMessages && range.isAllTime();
+    static final int PREVIEW_LIMIT = 100;
+
+    enum Kind {
+        TEXT, PHOTO, VIDEO, ROUND, VOICE, MUSIC, FILE, GIF, STICKER, POLL, LOCATION, CONTACT, LINK;
+
+        int bit() {
+            return 1 << ordinal();
+        }
+    }
+
+    enum Origin {
+        WRITTEN, CHANNEL, PERSON, GROUP, UNKNOWN;
+
+        int bit() {
+            return 1 << ordinal();
+        }
+    }
+
+    enum Caption { ANY, WITH, WITHOUT }
+    enum Replies { ANY, ONLY_REPLIES, ONLY_NON_REPLIES }
+
+    static final class Rules {
+        static final Rules DEFAULT = new Rules(0, 0, Caption.ANY, Replies.ANY, true);
+        static final Rules ALL_MESSAGES = new Rules(0, 0, Caption.ANY, Replies.ANY, false);
+
+        final int content;
+        final int origins;
+        final Caption caption;
+        final Replies replies;
+        final boolean keepPinned;
+
+        Rules(int content, int origins, Caption caption, Replies replies, boolean keepPinned) {
+            this.content = content & ((1 << Kind.values().length) - 1);
+            this.origins = origins & (Origin.UNKNOWN.bit() - 1);
+            this.caption = caption;
+            this.replies = replies;
+            this.keepPinned = keepPinned;
+        }
+
+        boolean unfiltered() {
+            return content == 0 && origins == 0 && caption == Caption.ANY && replies == Replies.ANY && !keepPinned;
+        }
+    }
+
+    static final class Traits {
+        final int content;
+        final Origin origin;
+        final boolean media;
+        final boolean captioned;
+        final boolean reply;
+        final boolean pinned;
+
+        Traits(int content, Origin origin, boolean media, boolean captioned, boolean reply, boolean pinned) {
+            this.content = content;
+            this.origin = origin;
+            this.media = media;
+            this.captioned = captioned;
+            this.reply = reply;
+            this.pinned = pinned;
+        }
+    }
+
+    static Origin classifyOrigin(boolean forwarded, Origin resolvedPeer, boolean hiddenName) {
+        if (!forwarded) {
+            return Origin.WRITTEN;
+        }
+        return resolvedPeer == Origin.UNKNOWN && hiddenName ? Origin.PERSON : resolvedPeer;
+    }
+
+    static boolean matches(Rules rules, Traits item) {
+        boolean explicitContent = (rules.content & item.content) != 0;
+        boolean captionMatches = rules.caption == Caption.ANY
+                || (item.media ? item.captioned == (rules.caption == Caption.WITH) : explicitContent);
+        return (rules.content == 0 || explicitContent)
+                && (rules.origins == 0 || (rules.origins & item.origin.bit()) != 0)
+                && captionMatches
+                && (rules.replies == Replies.ANY || item.reply == (rules.replies == Replies.ONLY_REPLIES))
+                && (!rules.keepPinned || !item.pinned);
+    }
+
+    static Kind serverKind(Rules rules) {
+        if (Integer.bitCount(rules.content) != 1) {
+            return null;
+        }
+        Kind selected = Kind.values()[Integer.numberOfTrailingZeros(rules.content)];
+        switch (selected) {
+            case PHOTO: case VIDEO: case ROUND: case VOICE: case MUSIC: case FILE: case GIF: case LINK:
+                return selected;
+            default:
+                return null;
+        }
+    }
+
+    static boolean useFastPath(boolean supergroup, boolean canDeleteMessages, Range range, Rules rules, int topicId) {
+        return supergroup && canDeleteMessages && range.isAllTime() && rules.unfiltered() && topicId == 0;
     }
 
     static final class Page {
@@ -50,20 +143,24 @@ final class PurpleDeleteMinePlan {
         private final boolean complete;
         private final LinkedHashSet<Integer> eligible = new LinkedHashSet<>();
         private int oldest;
+        private int newest;
 
         Page(int before, boolean complete) {
             this.before = before;
             this.complete = complete;
         }
 
-        void add(int id, boolean include) {
+        boolean add(int id, boolean include) {
             if (id <= 0 || before != 0 && id >= before) {
-                return;
+                return false;
             }
             oldest = oldest == 0 ? id : Math.min(oldest, id);
-            if (include) {
-                eligible.add(id);
-            }
+            newest = Math.max(newest, id);
+            return include && eligible.add(id);
+        }
+
+        int newest() {
+            return newest;
         }
 
         int nextOffset() {

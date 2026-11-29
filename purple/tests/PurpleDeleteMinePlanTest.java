@@ -1,5 +1,12 @@
 package org.telegram.messenger.purple;
 
+import org.telegram.messenger.purple.PurpleDeleteMinePlan.Caption;
+import org.telegram.messenger.purple.PurpleDeleteMinePlan.Kind;
+import org.telegram.messenger.purple.PurpleDeleteMinePlan.Origin;
+import org.telegram.messenger.purple.PurpleDeleteMinePlan.Replies;
+import org.telegram.messenger.purple.PurpleDeleteMinePlan.Rules;
+import org.telegram.messenger.purple.PurpleDeleteMinePlan.Traits;
+
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -38,11 +45,11 @@ public final class PurpleDeleteMinePlanTest {
             checks++;
         }
 
-        check(PurpleDeleteMinePlan.useFastPath(true, true, all), "supergroup admin uses fast path");
-        check(!PurpleDeleteMinePlan.useFastPath(true, false, all), "supergroup member uses batches");
-        check(!PurpleDeleteMinePlan.useFastPath(false, true, all), "basic group admin uses batches");
-        check(!PurpleDeleteMinePlan.useFastPath(true, true, custom), "custom range uses batches");
-        check(!PurpleDeleteMinePlan.useFastPath(true, true, PurpleDeleteMinePlan.recent(now, 1)), "rolling range uses batches");
+        check(PurpleDeleteMinePlan.useFastPath(true, true, all, Rules.ALL_MESSAGES, 0), "supergroup admin uses fast path");
+        check(!PurpleDeleteMinePlan.useFastPath(true, false, all, Rules.ALL_MESSAGES, 0), "supergroup member uses batches");
+        check(!PurpleDeleteMinePlan.useFastPath(false, true, all, Rules.ALL_MESSAGES, 0), "basic group admin uses batches");
+        check(!PurpleDeleteMinePlan.useFastPath(true, true, custom, Rules.ALL_MESSAGES, 0), "custom range uses batches");
+        check(!PurpleDeleteMinePlan.useFastPath(true, true, PurpleDeleteMinePlan.recent(now, 1), Rules.ALL_MESSAGES, 0), "rolling range uses batches");
 
         PurpleDeleteMinePlan.Page page = new PurpleDeleteMinePlan.Page(0, false);
         page.add(6, true);
@@ -88,7 +95,62 @@ public final class PurpleDeleteMinePlanTest {
         batches.bisect(invalid);
         check(batches.next().equals(Arrays.asList(2, 1)) && batches.next() == null, "skips lone invalid ID");
 
+        filtering(all);
         System.out.println("DELETE_MINE_CHECKS=" + checks);
+    }
+
+    private static void filtering(PurpleDeleteMinePlan.Range all) {
+        int photosOrRounds = Kind.PHOTO.bit() | Kind.ROUND.bit();
+        int writtenOrChannel = Origin.WRITTEN.bit() | Origin.CHANNEL.bit();
+        Rules selected = new Rules(photosOrRounds, writtenOrChannel, Caption.WITHOUT, Replies.ONLY_NON_REPLIES, true);
+        for (boolean content : new boolean[]{false, true}) {
+            for (boolean origin : new boolean[]{false, true}) {
+                for (boolean caption : new boolean[]{false, true}) {
+                    for (boolean reply : new boolean[]{false, true}) {
+                        for (boolean pinned : new boolean[]{false, true}) {
+                            Traits item = new Traits(content ? Kind.ROUND.bit() : Kind.VIDEO.bit(),
+                                    origin ? Origin.CHANNEL : Origin.PERSON, true, caption, reply, pinned);
+                            check(PurpleDeleteMinePlan.matches(selected, item)
+                                    == (content && origin && !caption && !reply && !pinned),
+                                    "all active facets must match");
+                        }
+                    }
+                }
+            }
+        }
+        check(PurpleDeleteMinePlan.matches(selected,
+                new Traits(Kind.PHOTO.bit(), Origin.WRITTEN, true, false, false, false)),
+                "the alternate content and origin selections are included");
+
+        Traits text = new Traits(Kind.TEXT.bit(), Origin.WRITTEN, false, false, false, false);
+        Rules withoutCaption = new Rules(0, 0, Caption.WITHOUT, Replies.ANY, true);
+        check(!PurpleDeleteMinePlan.matches(withoutCaption, text), "caption-only filtering requires media");
+        Rules textOrPhoto = new Rules(Kind.TEXT.bit() | Kind.PHOTO.bit(), 0, Caption.WITHOUT, Replies.ANY, true);
+        check(PurpleDeleteMinePlan.matches(textOrPhoto, text), "explicit text remains when media captions are filtered");
+
+        Rules captionedPhotos = new Rules(Kind.PHOTO.bit(), 0, Caption.WITH, Replies.ANY, true);
+        PurpleDeleteMinePlan.Page album = new PurpleDeleteMinePlan.Page(0, true);
+        album.add(12, PurpleDeleteMinePlan.matches(captionedPhotos,
+                new Traits(Kind.PHOTO.bit(), Origin.WRITTEN, true, true, false, false)));
+        album.add(11, PurpleDeleteMinePlan.matches(captionedPhotos,
+                new Traits(Kind.PHOTO.bit(), Origin.WRITTEN, true, false, false, false)));
+        check(album.ids().equals(Arrays.asList(12)), "an album's other item stays when only its captioned item matches");
+
+        check(PurpleDeleteMinePlan.classifyOrigin(false, Origin.UNKNOWN, false) == Origin.WRITTEN, "written message");
+        check(PurpleDeleteMinePlan.classifyOrigin(true, Origin.CHANNEL, false) == Origin.CHANNEL, "channel forward");
+        check(PurpleDeleteMinePlan.classifyOrigin(true, Origin.GROUP, false) == Origin.GROUP, "group forward");
+        check(PurpleDeleteMinePlan.classifyOrigin(true, Origin.PERSON, false) == Origin.PERSON, "person or bot forward");
+        check(PurpleDeleteMinePlan.classifyOrigin(true, Origin.UNKNOWN, true) == Origin.PERSON, "hidden-name forward");
+        check(PurpleDeleteMinePlan.classifyOrigin(true, Origin.UNKNOWN, false) == Origin.UNKNOWN, "unresolved forward");
+
+        check(!PurpleDeleteMinePlan.useFastPath(true, true, all, Rules.DEFAULT, 0), "pinned protection uses batches");
+        check(!PurpleDeleteMinePlan.useFastPath(true, true, all, Rules.ALL_MESSAGES, 15), "a topic uses batches");
+        check(!PurpleDeleteMinePlan.useFastPath(true, true, all,
+                new Rules(0, 0, Caption.ANY, Replies.ONLY_REPLIES, false), 0), "reply filters use batches");
+        check(PurpleDeleteMinePlan.serverKind(captionedPhotos) == Kind.PHOTO, "one expressible kind narrows the request");
+        check(PurpleDeleteMinePlan.serverKind(selected) == null, "several kinds require local filtering");
+        check(PurpleDeleteMinePlan.serverKind(new Rules(Kind.POLL.bit(), 0, Caption.ANY, Replies.ANY, false)) == null,
+                "a local-only kind requests the full candidate stream");
     }
 
     private static void check(boolean passed, String name) {

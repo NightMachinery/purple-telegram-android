@@ -1,13 +1,25 @@
 package org.telegram.messenger.purple;
 
+import android.util.LongSparseArray;
+import android.widget.Toast;
+
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.ChatObject;
+import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.NotificationCenter;
+import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
+import org.telegram.messenger.purple.PurpleDeleteMineMessage.Forward;
+import org.telegram.messenger.purple.PurpleDeleteMineMessage.Reply;
+import org.telegram.messenger.purple.PurpleDeleteMinePlan.Kind;
+import org.telegram.messenger.purple.PurpleDeleteMinePlan.Origin;
+import org.telegram.messenger.purple.PurpleDeleteMinePlan.Rules;
+import org.telegram.messenger.purple.PurpleDeleteMinePlan.Traits;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.RequestDelegate;
 import org.telegram.tgnet.TLObject;
@@ -16,6 +28,9 @@ import org.telegram.tgnet.tl.TL_update;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
 /** One active deletion per signed-in account. All job transitions run on the UI thread. */
@@ -83,22 +98,25 @@ public final class PurpleDeleteMine {
         }
     }
 
-    public Target target(TLRPC.Chat chat) {
+    public Target target(TLRPC.Chat chat, int topicId) {
         TLRPC.User self = UserConfig.getInstance(account).getCurrentUser();
-        return self != null && self.id > 0 && isGroup(chat) ? new Target(chat, self) : null;
+        return self != null && self.id > 0 && isGroup(chat) && (topicId == 0 || ChatObject.isForum(chat))
+                ? new Target(chat, self, topicId) : null;
     }
 
     public final class Target {
         public final long dialogId;
         public final String title;
+        final int topicId;
         private final long self;
         private final TLRPC.InputPeer peer;
         private final TLRPC.InputPeer sender;
         private final TLRPC.InputChannel channel;
 
-        private Target(TLRPC.Chat chat, TLRPC.User self) {
+        private Target(TLRPC.Chat chat, TLRPC.User self, int topicId) {
             dialogId = -chat.id;
             title = chat.title;
+            this.topicId = topicId;
             this.self = self.id;
             peer = messages.getInputPeer(dialogId);
             sender = MessagesController.getInputPeer(self);
@@ -106,47 +124,152 @@ public final class PurpleDeleteMine {
         }
 
         public boolean canRemoveReactions() {
-            return ChatObject.hasAdminRights(messages.getChat(-dialogId));
+            return topicId == 0 && ChatObject.hasAdminRights(messages.getChat(-dialogId));
         }
 
-        public boolean usesFastPath(PurpleDeleteMinePlan.Range range) {
+        public boolean usesFastPath(PurpleDeleteMinePlan.Range range, Rules rules) {
             return PurpleDeleteMinePlan.useFastPath(channel != null,
                     ChatObject.canUserDoAdminAction(messages.getChat(-dialogId), ChatObject.ACTION_DELETE_MESSAGES),
-                    range);
+                    range, rules, topicId);
         }
 
         boolean isCurrent() {
+            TLRPC.Chat chat = messages.getChat(-dialogId);
             return self == UserConfig.getInstance(account).getClientUserId()
-                    && isGroup(messages.getChat(-dialogId));
+                    && isGroup(chat) && (topicId == 0 || ChatObject.isForum(chat));
         }
 
         SearchCount count(PurpleDeleteMinePlan.Range range, boolean firstOnly, IntConsumer callback) {
-            SearchCount count = new SearchCount(this, range, firstOnly, callback);
+            SearchCount count = new SearchCount(new Search(this, range, Rules.ALL_MESSAGES, 0), firstOnly, false,
+                    update -> {
+                        if (update.finished) {
+                            callback.accept(update.count);
+                        }
+                    });
             count.readPage(0);
             return count;
         }
 
-        private TLRPC.TL_messages_search search(PurpleDeleteMinePlan.Range range, int offset, int limit) {
+        SearchCount preview(PurpleDeleteMinePlan.Range range, Rules rules, Consumer<PreviewUpdate> callback) {
+            SearchCount count = new SearchCount(new Search(this, range, rules, 0), false, true, callback);
+            count.readPage(0);
+            return count;
+        }
+    }
+
+    static final class PreviewItem {
+        final int id;
+        final int date;
+        final int topicId;
+        final boolean album;
+        final String text;
+        final Kind kind;
+        final Origin origin;
+        final String forwardName;
+        final int duration;
+
+        PreviewItem(TLRPC.Message message, int topicId, Kind kind, Forward forward) {
+            id = message.id;
+            date = message.date;
+            this.topicId = topicId;
+            album = message.grouped_id != 0;
+            text = message.message;
+            this.kind = kind;
+            origin = forward.origin;
+            forwardName = forward.name;
+            duration = kind == Kind.VOICE ? voiceDuration(message) : 0;
+        }
+
+        private static int voiceDuration(TLRPC.Message message) {
+            TLRPC.Document document = MessageObject.getDocument(message);
+            if (document != null && document.attributes != null) {
+                for (TLRPC.DocumentAttribute attribute : document.attributes) {
+                    if (attribute instanceof TLRPC.TL_documentAttributeAudio) {
+                        return Math.max(0, (int) attribute.duration);
+                    }
+                }
+            }
+            return 0;
+        }
+    }
+
+    static final class PreviewUpdate {
+        final int count;
+        final int newestId;
+        final boolean finished;
+        final List<PreviewItem> items;
+
+        PreviewUpdate(int count, int newestId, boolean finished, ArrayList<PreviewItem> items) {
+            this.count = count;
+            this.newestId = newestId;
+            this.finished = finished;
+            this.items = Collections.unmodifiableList(new ArrayList<>(items));
+        }
+    }
+
+    private static TLRPC.MessagesFilter serverFilter(Kind kind) {
+        if (kind == null) {
+            return new TLRPC.TL_inputMessagesFilterEmpty();
+        }
+        switch (kind) {
+            case PHOTO: return new TLRPC.TL_inputMessagesFilterPhotos();
+            case VIDEO: return new TLRPC.TL_inputMessagesFilterVideo();
+            case ROUND: return new TLRPC.TL_inputMessagesFilterRoundVideo();
+            case VOICE: return new TLRPC.TL_inputMessagesFilterVoice();
+            case MUSIC: return new TLRPC.TL_inputMessagesFilterMusic();
+            case FILE: return new TLRPC.TL_inputMessagesFilterDocument();
+            case GIF: return new TLRPC.TL_inputMessagesFilterGif();
+            case LINK: return new TLRPC.TL_inputMessagesFilterUrl();
+            default: return new TLRPC.TL_inputMessagesFilterEmpty();
+        }
+    }
+
+    private final class Search {
+        final Target target;
+        final PurpleDeleteMinePlan.Range range;
+        final Rules rules;
+        final Kind optimized;
+        int newestId;
+        boolean forceLocal;
+
+        Search(Target target, PurpleDeleteMinePlan.Range range, Rules rules, int newestId) {
+            this.target = target;
+            this.range = range;
+            this.rules = rules;
+            this.newestId = newestId;
+            optimized = PurpleDeleteMinePlan.serverKind(rules);
+        }
+
+        TLRPC.TL_messages_search request(int offset, int limit) {
             TLRPC.TL_messages_search request = new TLRPC.TL_messages_search();
             request.q = "";
-            request.peer = peer;
-            request.from_id = sender;
+            request.peer = target.peer;
+            request.from_id = target.sender;
             request.saved_reaction = null;
-            request.filter = new TLRPC.TL_inputMessagesFilterEmpty();
+            request.filter = serverFilter(forceLocal ? null : optimized);
+            if (target.topicId != 0) {
+                request.flags |= 2;
+                request.top_msg_id = target.topicId;
+            }
             request.min_date = range.minDate;
             request.max_date = range.maxDate;
             request.offset_id = offset;
+            if (newestId != 0 && newestId < Integer.MAX_VALUE) {
+                request.max_id = newestId + 1;
+            }
             request.limit = limit;
             return request;
         }
 
-        private boolean matches(TLRPC.Message message, PurpleDeleteMinePlan.Range range) {
-            return message instanceof TLRPC.TL_message && message.id > 0
-                    && MessageObject.getPeerId(message.peer_id) == dialogId
-                    && MessageObject.getPeerId(message.from_id) == self && range.includes(message.date);
+        boolean retryLocally(TLRPC.TL_error error) {
+            if (forceLocal || optimized == null || error == null || !"INPUT_FILTER_INVALID".equals(error.text)) {
+                return false;
+            }
+            forceLocal = true;
+            return true;
         }
 
-        private PurpleDeleteMinePlan.Page page(TLObject response, PurpleDeleteMinePlan.Range range, int offset) {
+        PurpleDeleteMinePlan.Page page(TLObject response, int offset, ArrayList<PreviewItem> previews) {
             if (!(response instanceof TLRPC.messages_Messages)
                     || response instanceof TLRPC.TL_messages_messagesNotModified) {
                 return null;
@@ -155,51 +278,103 @@ public final class PurpleDeleteMine {
             boolean complete = offset == 0 && !result.inexact
                     && (result instanceof TLRPC.TL_messages_messages || result.count == result.messages.size());
             PurpleDeleteMinePlan.Page page = new PurpleDeleteMinePlan.Page(offset, complete);
+            LongSparseArray<TLRPC.Chat> chats = new LongSparseArray<>();
+            LongSparseArray<TLRPC.User> users = new LongSparseArray<>();
+            for (TLRPC.Chat chat : result.chats) {
+                chats.put(chat.id, chat);
+            }
+            for (TLRPC.User user : result.users) {
+                users.put(user.id, user);
+            }
             for (TLRPC.Message message : result.messages) {
-                page.add(message.id, matches(message, range));
+                if (!(message instanceof TLRPC.TL_message) || message.id <= 0
+                        || (newestId != 0 && message.id > newestId)
+                        || MessageObject.getPeerId(message.peer_id) != target.dialogId
+                        || MessageObject.getPeerId(message.from_id) != target.self || !range.includes(message.date)) {
+                    page.add(message.id, false);
+                    continue;
+                }
+                Reply reply = PurpleDeleteMineMessage.reply(message);
+                if (target.topicId != 0 && reply.topic != target.topicId) {
+                    page.add(message.id, false);
+                    continue;
+                }
+                boolean collect = previews != null && previews.size() < PurpleDeleteMinePlan.PREVIEW_LIMIT;
+                if (rules.unfiltered() && !collect) {
+                    page.add(message.id, true);
+                    continue;
+                }
+                Kind kind = PurpleDeleteMineMessage.kind(message);
+                boolean link = PurpleDeleteMineMessage.hasLink(message);
+                Forward forward = PurpleDeleteMineMessage.forward(message, id -> {
+                    TLRPC.Chat chat = chats.get(id);
+                    return chat != null ? chat : messages.getChat(id);
+                }, id -> {
+                    TLRPC.User user = users.get(id);
+                    return user != null ? user : messages.getUser(id);
+                });
+                Traits traits = new Traits((kind == null ? 0 : kind.bit()) | (link ? Kind.LINK.bit() : 0),
+                        forward.origin, kind != Kind.TEXT,
+                        message.message != null && !message.message.isEmpty(), reply.reply, message.pinned);
+                if (page.add(message.id, PurpleDeleteMinePlan.matches(rules, traits)) && collect) {
+                    previews.add(new PreviewItem(message, reply.topic, kind == Kind.TEXT && link ? Kind.LINK : kind, forward));
+                }
             }
             return page;
         }
     }
 
-    // Telegram's search total can include service messages. Inspect the same
-    // records the batch deletion will target, and stop early for menu visibility.
+    // The menu probe and the dry run share the same read-only search. The dry
+    // run keeps the newest examples while its exact count continues to grow.
     final class SearchCount {
-        private final Target target;
-        private final PurpleDeleteMinePlan.Range range;
+        private final Search search;
         private final boolean firstOnly;
-        private final IntConsumer callback;
+        private final boolean previews;
+        private final Consumer<PreviewUpdate> callback;
+        private final ArrayList<PreviewItem> items = new ArrayList<>();
         private int count;
         private int requestId;
         private boolean cancelled;
 
-        private SearchCount(Target target, PurpleDeleteMinePlan.Range range, boolean firstOnly, IntConsumer callback) {
-            this.target = target;
-            this.range = range;
+        private SearchCount(Search search, boolean firstOnly, boolean previews, Consumer<PreviewUpdate> callback) {
+            this.search = search;
             this.firstOnly = firstOnly;
+            this.previews = previews;
             this.callback = callback;
         }
 
         private void readPage(int offset) {
-            if (!target.isCurrent()) {
-                callback.accept(-1);
+            if (!search.target.isCurrent()) {
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (!cancelled) {
+                        callback.accept(new PreviewUpdate(-1, 0, true, items));
+                    }
+                });
                 return;
             }
             int limit = firstOnly && offset == 0 ? 1 : PurpleDeleteMinePlan.BATCH_SIZE;
-            requestId = send(target.search(range, offset, limit), (response, error) -> {
+            requestId = send(search.request(offset, limit), (response, error) -> {
                 requestId = 0;
                 if (cancelled) {
                     return;
                 }
-                PurpleDeleteMinePlan.Page page = target.isCurrent() && error == null ? target.page(response, range, offset) : null;
-                if (page == null) {
-                    callback.accept(-1);
+                if (search.target.isCurrent() && search.retryLocally(error)) {
+                    readPage(offset);
                     return;
                 }
+                PurpleDeleteMinePlan.Page page = search.target.isCurrent() && error == null
+                        ? search.page(response, offset, previews ? items : null) : null;
+                if (page == null) {
+                    callback.accept(new PreviewUpdate(-1, search.newestId, true, items));
+                    return;
+                }
+                if (previews && search.newestId == 0) {
+                    search.newestId = page.newest();
+                }
                 count += page.size();
-                if (page.nextOffset() == 0 || firstOnly && count > 0) {
-                    callback.accept(count);
-                } else {
+                boolean finished = page.nextOffset() == 0 || firstOnly && count > 0;
+                callback.accept(new PreviewUpdate(count, search.newestId, finished, items));
+                if (!finished && !cancelled) {
                     readPage(page.nextOffset());
                 }
             });
@@ -214,11 +389,11 @@ public final class PurpleDeleteMine {
         }
     }
 
-    public void submit(Target target, PurpleDeleteMinePlan.Range range, int count, boolean reactions) {
-        if (count <= 0 || !target.isCurrent()) {
+    void submit(Target target, PurpleDeleteMinePlan.Range range, Rules rules, int newestId, int count, boolean reactions) {
+        if (count <= 0 || newestId <= 0 || !target.isCurrent()) {
             return;
         }
-        Job job = new Job(target, range, count, reactions);
+        Job job = new Job(target, range, rules, newestId, count, reactions);
         if (willQueue()) {
             queue.add(job);
         } else {
@@ -268,7 +443,8 @@ public final class PurpleDeleteMine {
 
     public final class Job {
         public final Target target;
-        private final PurpleDeleteMinePlan.Range range;
+        private final Search search;
+        private final boolean allowFastPath;
         private final boolean reactions;
         private final PurpleDeleteMinePlan.Batches batches = new PurpleDeleteMinePlan.Batches();
         private Status status = Status.RUNNING;
@@ -281,20 +457,28 @@ public final class PurpleDeleteMine {
         private Runnable retry;
         private boolean writing;
         private boolean searchedToEnd;
+        private boolean fastPath;
         private boolean recountingResult;
         private boolean failed;
 
-        private Job(Target target, PurpleDeleteMinePlan.Range range, int total, boolean reactions) {
+        private Job(Target target, PurpleDeleteMinePlan.Range range, Rules rules, int newestId, int total, boolean reactions) {
             this.target = target;
-            this.range = range;
+            search = new Search(target, range, rules, newestId);
+            allowFastPath = target.usesFastPath(range, rules);
             this.total = total;
-            this.reactions = reactions;
+            this.reactions = reactions && target.canRemoveReactions();
         }
 
         public Status status() { return status; }
         public int total() { return total; }
         public int deleted() { return deleted; }
         public int remaining() { return remaining; }
+
+        String cancelledText() {
+            return remaining < 0
+                    ? LocaleController.formatString(R.string.PurpleDeleteMineStopped, deleted, total)
+                    : LocaleController.formatString(R.string.PurpleDeleteMineCancelled, deleted, total, remaining);
+        }
 
         public void cancel() {
             if (visible != this || status != Status.RUNNING) {
@@ -325,7 +509,9 @@ public final class PurpleDeleteMine {
         }
 
         private void startDeleting() {
-            if (target.usesFastPath(range)) {
+            fastPath = allowFastPath && target.usesFastPath(search.range, search.rules);
+            if (fastPath) {
+                search.newestId = 0;
                 deleteHistory();
             } else {
                 nextBatch();
@@ -370,8 +556,12 @@ public final class PurpleDeleteMine {
         }
 
         private void recountPage(int offset, int count, Runnable next) {
-            request(target.search(range, offset, PurpleDeleteMinePlan.BATCH_SIZE), false, (response, error) -> {
-                PurpleDeleteMinePlan.Page page = error == null ? target.page(response, range, offset) : null;
+            request(search.request(offset, PurpleDeleteMinePlan.BATCH_SIZE), false, (response, error) -> {
+                if (search.retryLocally(error)) {
+                    recountPage(offset, count, next);
+                    return;
+                }
+                PurpleDeleteMinePlan.Page page = error == null ? search.page(response, offset, null) : null;
                 if (page == null) {
                     remaining = -1;
                 } else {
@@ -381,7 +571,9 @@ public final class PurpleDeleteMine {
                         return;
                     }
                     remaining = eligible;
-                    deleted = Math.max(0, total - remaining);
+                    if (fastPath) {
+                        deleted = Math.max(0, total - remaining);
+                    }
                     changed();
                 }
                 next.run();
@@ -441,8 +633,12 @@ public final class PurpleDeleteMine {
         }
 
         private void searchPage() {
-            request(target.search(range, offset, PurpleDeleteMinePlan.BATCH_SIZE), false, (response, error) -> {
-                PurpleDeleteMinePlan.Page page = error == null ? target.page(response, range, offset) : null;
+            request(search.request(offset, PurpleDeleteMinePlan.BATCH_SIZE), false, (response, error) -> {
+                if (search.retryLocally(error)) {
+                    searchPage();
+                    return;
+                }
+                PurpleDeleteMinePlan.Page page = error == null ? search.page(response, offset, null) : null;
                 if (page == null) {
                     failed = true;
                     recountResult();
@@ -540,6 +736,7 @@ public final class PurpleDeleteMine {
         private void complete() {
             if (status == Status.STOPPING) {
                 status = Status.STOPPED;
+                Toast.makeText(ApplicationLoader.applicationContext, cancelledText(), Toast.LENGTH_LONG).show();
             } else {
                 status = failed || remaining != 0 ? Status.FAILED : Status.DELETED;
             }

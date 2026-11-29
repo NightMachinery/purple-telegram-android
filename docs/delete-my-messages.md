@@ -1,39 +1,49 @@
 # Delete my messages in a group
 
-Open **Delete my messages…** in a basic group or supergroup's overflow menu
-after sending a message there. In forums the range applies to the whole group.
-All time is preselected. The rolling choices use elapsed time and the two
-custom dates include both full days in the device's time zone.
+Open **Delete my messages…** from the overflow menu after sending a message
+in a basic group, supergroup or forum topic. From a forum topic the action
+covers that topic. From the group profile it covers the whole group.
 
-The first dialog previews the group, count and method. A separate red action
-confirms deletion for everyone. The preview counts eligible search results because Telegram’s
-search total can include service messages. Group admins can also select removal of their
-own reactions across the whole group, regardless of the message date range.
+The rule sheet remembers the last rules on this device. Date, content,
+origin, replies and pinned protection all apply together. Within content and
+origin, any selected choice can match. The caption choice applies to media.
+Choose a rolling range or select both dates to include whole days in the
+device’s time zone. Pinned messages are protected by default.
 
-After confirmation the strip below the top bar shows the group and progress.
-It stacks beneath the player's FragmentContextView on the chat list, chats
-and the forum's topic list. Work Mode hides the name and avatar when the
-account's preset hides the group. One deletion runs per account. The
-confirmation can queue a second deletion, whose count is refreshed when it
-starts. Cancel lets a request already sent finish and stops before the next
-one. The strip displays the result and remaining count before closing.
+**Preview matches** opens a list of up to 100 newest matching messages while
+the exact count continues in the background. Tap a result to jump to it,
+then go back to continue the preview. Changing a rule clears the preview and
+its count. The separate red confirmation gives the count, every active rule
+and the group. In an album, only matching messages are deleted. Group admins
+can separately opt in to removing their reactions across the whole group.
 
-For an all-time supergroup deletion with the delete-messages right, the app
-repeats Telegram's participant-history deletion until the server returns
-offset zero. Otherwise it searches by the signed-in sender and date, verifies
-the sender and group on each result, and sends up to 100 ordinary message IDs
-per request. It waits out flood limits, splits a batch rejected for a bad ID,
-and skips a singleton that still fails. The server count is refreshed after
-deletion so a partial result or cancellation can show what remains. This runs
-in memory while the app process is alive.
+The dock shows progress beneath the player on the chat list, chats and forum
+topic list. Work Mode follows the account's group visibility for the dock
+name and avatar. One deletion runs per account. The confirmation can queue
+a deletion, whose count is refreshed when it starts. Cancel lets an
+in-flight write finish and stops before the next request. The dock shows the
+result, and cancellation also posts a toast.
 
-The only UI hooks are the group overflow row and dock installation in
-`ChatActivity` and `TopicsFragment`, and dock installation in
-`DialogsActivity`. The dialogs reuse Telegram's AlertDialog, RadioColorCell,
-CheckBoxCell and date picker from AlertsCreator. The dock uses the same
-AnimatedLinearLayout stack and color keys as FragmentContextView, with
-Telegram's BackupImageView, AvatarDrawable and LineProgressView.
+The fast admin path is available only for an entire supergroup with the
+delete-messages right, all time, and every filter and protection off.
+Otherwise the app pages Telegram search by signed-in sender, group or topic
+and date. One server-supported content type can narrow the query. Android
+verifies each candidate locally and sends at most 100 IDs per deletion
+request. It waits out flood limits, splits batches rejected for bad IDs, and
+recounts after deletion or cancellation. An in-progress deletion stays
+in memory while the app runs.
 
-Use the host suite named `delete-mine` for range, path selection and batch
-checks. On-device exercise both the admin all-time path and a custom date
-range with fresh messages in a throwaway test group.
+The group overflow hooks are in `ChatActivity` and `ProfileActivity`.
+`ChatActivity`, `DialogsActivity` and `TopicsFragment` host the dock. The
+rule sheet uses Telegram's BottomSheet, HeaderCell, CheckBoxCell and date
+picker from AlertsCreator. The preview uses ActionBar, RecyclerListView and
+TextDetailCell, then passes the selected message ID to Telegram’s chat
+navigation. Confirmation uses AlertDialog. The dock shares
+FragmentContextView’s AnimatedLinearLayout stack and theme keys.
+
+Run the `delete-mine` host suite for rule combinations, forward origins,
+partial albums, date and topic scope, search-path selection and batch
+isolation. For on-device verification, use a throwaway group and seed text,
+photos with and without captions, grouped photos, voice, stickers, polls,
+links and forwards. Compare each preview and recount to the messages
+expected to match.

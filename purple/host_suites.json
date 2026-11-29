@@ -1126,9 +1126,9 @@
       ],
       "compiles": true,
       "expects": {
-        "delete-mine:DELETE_MINE_CHECKS": 34
+        "delete-mine:DELETE_MINE_CHECKS": 75
       },
-      "coverage": "Production range math, admin path selection, batch capacity and isolation of rejected message IDs."
+      "coverage": "Production date ranges, composable rules, forward origins, partial albums, server and admin path selection, and batch isolation."
     },
     {
       "name": "sleep-timer",

@@ -195,7 +195,7 @@ public final class PurpleDeleteMineDock extends FrameLayout implements Notificat
             case DELETED:
                 return formatString(R.string.PurpleDeleteMineDeleted, job.deleted());
             case STOPPED:
-                return withRemaining(formatString(R.string.PurpleDeleteMineStopped, job.deleted(), job.total()), job);
+                return job.cancelledText();
             case FAILED:
             default:
                 return withRemaining(formatString(R.string.PurpleDeleteMineFailed, job.deleted(), job.total()), job);
