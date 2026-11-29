@@ -86,7 +86,6 @@ final class PurpleDeleteMinePreview extends BaseFragment {
         });
 
         LinearLayout layout = new LinearLayout(context);
-        layout.setLayoutDirection(LocaleController.isRTL ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundWhite));
 

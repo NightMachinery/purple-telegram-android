@@ -211,7 +211,6 @@ public final class PurpleDeleteMineDialog {
         }
 
         LinearLayout layout = column();
-        layout.setLayoutDirection(LocaleController.isRTL ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         summary = text(context, theme, 16, Theme.key_dialogTextBlack);
         summary.setPadding(dp(20), dp(2), dp(20), dp(8));
         layout.addView(summary);
@@ -314,8 +313,8 @@ public final class PurpleDeleteMineDialog {
         deleteButton = button(context, theme, R.string.PurpleDeleteMineDelete, true);
         previewButton.setOnClickListener(view -> openPreview());
         deleteButton.setOnClickListener(view -> deleteFromSheet());
-        actions.addView(previewButton, new LinearLayout.LayoutParams(0, LayoutHelper.WRAP_CONTENT, 1.3f));
-        actions.addView(deleteButton, new LinearLayout.LayoutParams(0, LayoutHelper.WRAP_CONTENT, 1f));
+        addHorizontal(actions, previewButton, new LinearLayout.LayoutParams(0, LayoutHelper.WRAP_CONTENT, 1.3f));
+        addHorizontal(actions, deleteButton, new LinearLayout.LayoutParams(0, LayoutHelper.WRAP_CONTENT, 1f));
         layout.addView(actions);
 
         sheet = new BottomSheet.Builder(context, false, theme)
@@ -370,7 +369,7 @@ public final class PurpleDeleteMineDialog {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, LayoutHelper.WRAP_CONTENT, 1f);
         params.setMarginStart(dp(3));
         params.setMarginEnd(dp(3));
-        row.addView(chip, params);
+        addHorizontal(row, chip, params);
         chip.setOnClickListener(view -> click.run());
         chipUpdates.add(() -> {
             boolean selected = active.getAsBoolean();
@@ -380,6 +379,11 @@ public final class PurpleDeleteMineDialog {
             chip.setBackground(Theme.createSimpleSelectorRoundRectDrawable(dp(14), fill, ColorUtils.setAlphaComponent(accent, 58)));
             chip.setSelected(selected);
         });
+    }
+
+    private static void addHorizontal(LinearLayout row, View item, LinearLayout.LayoutParams params) {
+        // Telegram mirrors its UI manually with platform RTL support disabled.
+        row.addView(item, LocaleController.isRTL ? 0 : row.getChildCount(), params);
     }
 
     private void checkbox(LinearLayout parent, int label, BooleanSupplier checked, Runnable toggle) {
@@ -397,8 +401,8 @@ public final class PurpleDeleteMineDialog {
         TextView view = new TextView(context);
         view.setTextSize(size);
         view.setTextColor(Theme.getColor(color, theme));
-        view.setTextDirection(View.TEXT_DIRECTION_LOCALE);
-        view.setGravity(Gravity.START);
+        view.setTextDirection(LocaleController.isRTL ? View.TEXT_DIRECTION_RTL : View.TEXT_DIRECTION_LTR);
+        view.setGravity(LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
         return view;
     }
 
