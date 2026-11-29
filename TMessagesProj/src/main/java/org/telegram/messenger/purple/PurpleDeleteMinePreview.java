@@ -217,8 +217,7 @@ final class PurpleDeleteMinePreview extends BaseFragment {
             if (item.origin != PurpleDeleteMinePlan.Origin.WRITTEN) {
                 detail += " · " + forwardSource(item);
             }
-            Drawable icon = ContextCompat.getDrawable(cell.getContext(),
-                    item.album ? R.drawable.filled_add_album : kindIcon(item.kind));
+            Drawable icon = ContextCompat.getDrawable(cell.getContext(), kindIcon(item.kind));
             if (icon != null) {
                 icon = icon.mutate();
                 icon.setTint(getThemedColor(Theme.key_windowBackgroundWhiteGrayIcon));
@@ -274,10 +273,11 @@ final class PurpleDeleteMinePreview extends BaseFragment {
             return R.drawable.msg_text_outlined;
         }
         switch (kind) {
-            case PHOTO: return R.drawable.msg_gallery;
-            case VIDEO: case ROUND: return R.drawable.msg_video;
-            case VOICE: return R.drawable.menu_feature_voice;
-            case MUSIC: return R.drawable.msg_played;
+            case PHOTO: return R.drawable.msg_photos;
+            case VIDEO: return R.drawable.msg_videocall;
+            case ROUND: return R.drawable.msg_video;
+            case VOICE: return R.drawable.msg_filled_data_voice;
+            case MUSIC: return R.drawable.files_music;
             case FILE: return R.drawable.msg_sendfile;
             case GIF: return R.drawable.msg_gif;
             case STICKER: return R.drawable.msg_sticker;

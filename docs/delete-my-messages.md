@@ -12,9 +12,10 @@ device’s time zone. Pinned messages are protected by default.
 
 **Preview matches** opens a list of up to 100 newest matching messages while
 the exact count continues in the background. Tap a result to jump to it,
-then go back to continue the preview. Changing a rule clears the preview and
-its count. The separate red confirmation gives the count, every active rule
-and the group. In an album, only matching messages are deleted. Group admins
+then go back to continue the preview. Each row shows its content type’s icon.
+Changing a rule clears the preview and its count. The separate red confirmation
+gives the count, every active rule and the group. In an album, only matching
+messages are deleted. Group admins
 can separately opt in to removing their reactions across the whole group.
 
 The dock shows progress beneath the player on the chat list, chats and forum

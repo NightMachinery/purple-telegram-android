@@ -161,7 +161,6 @@ public final class PurpleDeleteMine {
         final int id;
         final int date;
         final int topicId;
-        final boolean album;
         final String text;
         final Kind kind;
         final Origin origin;
@@ -172,7 +171,6 @@ public final class PurpleDeleteMine {
             id = message.id;
             date = message.date;
             this.topicId = topicId;
-            album = message.grouped_id != 0;
             text = message.message;
             this.kind = kind;
             origin = forward.origin;
