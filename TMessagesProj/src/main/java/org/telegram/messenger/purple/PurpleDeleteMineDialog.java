@@ -210,7 +210,17 @@ public final class PurpleDeleteMineDialog {
             return;
         }
 
-        LinearLayout layout = column();
+        LinearLayout layout = new LinearLayout(context) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                if (sheet != null && MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.AT_MOST) {
+                    int availableHeight = MeasureSpec.getSize(heightMeasureSpec) - sheet.getStatusBarHeight();
+                    heightMeasureSpec = MeasureSpec.makeMeasureSpec(Math.max(0, availableHeight), MeasureSpec.AT_MOST);
+                }
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+            }
+        };
+        layout.setOrientation(LinearLayout.VERTICAL);
         summary = text(context, theme, 16, Theme.key_dialogTextBlack);
         summary.setPadding(dp(20), dp(2), dp(20), dp(8));
         layout.addView(summary);

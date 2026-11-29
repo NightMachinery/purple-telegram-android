@@ -4,9 +4,10 @@ Open **Delete my messages…** from the overflow menu after sending a message
 in a basic group, supergroup or forum topic. From a forum topic the action
 covers that topic. From the group profile it covers the whole group.
 
-The rule sheet remembers the last rules on this device. Date, content,
-origin, replies and pinned protection all apply together. Within content and
-origin, any selected choice can match. The caption choice applies to media.
+The rule sheet remembers the last rules on this device and leaves room for
+the status bar at full height. Date, content, origin, replies and pinned
+protection all apply together. Within content and origin, any selected choice
+can match. The caption choice applies to media.
 Choose a rolling range or select both dates to include whole days in the
 device’s time zone. Pinned messages are protected by default.
 
