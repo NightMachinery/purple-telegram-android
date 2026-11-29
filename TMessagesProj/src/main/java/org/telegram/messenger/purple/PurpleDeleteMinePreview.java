@@ -24,6 +24,7 @@ import org.telegram.messenger.R;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.INavigationLayout;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.TextDetailCell;
 import org.telegram.ui.ChatActivity;
@@ -160,22 +161,22 @@ final class PurpleDeleteMinePreview extends BaseFragment {
         }
         long chatId = -target.dialogId;
         TLRPC.Chat chat = getMessagesController().getChat(chatId);
+        Bundle args = new Bundle();
+        args.putBoolean("need_remove_previous_same_chat_activity", false);
+        ChatActivity destination;
         if (ChatObject.isForum(chat)) {
             int topicId = target.topicId != 0 ? target.topicId : item.topicId;
             TLRPC.TL_forumTopic topic = getMessagesController().getTopicsController().findTopic(chatId, topicId);
-            ChatActivity destination = ForumUtilities.getChatActivityForTopic(this, chatId, topic, item.id, null);
-            if (destination != null) {
-                presentFragment(destination);
-                return;
-            }
+            destination = ForumUtilities.getChatActivityForTopic(this, chatId, topic, item.id, args);
         } else {
-            Bundle args = new Bundle();
             args.putLong("chat_id", chatId);
             args.putInt("message_id", item.id);
-            presentFragment(new ChatActivity(args));
-            return;
+            destination = new ChatActivity(args);
         }
-        status.setText(getString(R.string.PurpleDeleteMineOpenFailed));
+        if (destination == null || !presentFragment(new INavigationLayout.NavigationParams(destination)
+                .setCheckPresentFromDelegate(false))) {
+            status.setText(getString(R.string.PurpleDeleteMineOpenFailed));
+        }
     }
 
     @Override
@@ -271,7 +272,7 @@ final class PurpleDeleteMinePreview extends BaseFragment {
 
     private static int kindIcon(PurpleDeleteMinePlan.Kind kind) {
         if (kind == null) {
-            return R.drawable.msg_message;
+            return R.drawable.msg_text_outlined;
         }
         switch (kind) {
             case PHOTO: return R.drawable.msg_gallery;
@@ -285,7 +286,7 @@ final class PurpleDeleteMinePreview extends BaseFragment {
             case LOCATION: return R.drawable.msg_location;
             case CONTACT: return R.drawable.msg_contact;
             case LINK: return R.drawable.msg_link;
-            default: return R.drawable.msg_message;
+            default: return R.drawable.msg_text_outlined;
         }
     }
 }

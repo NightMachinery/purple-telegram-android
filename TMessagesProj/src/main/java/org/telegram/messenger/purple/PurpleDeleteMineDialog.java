@@ -641,7 +641,13 @@ public final class PurpleDeleteMineDialog {
     private void previewClosed() {
         preview = null;
         if (!submitted) {
-            AndroidUtilities.runOnUIThread(this::show, 420);
+            AndroidUtilities.runOnUIThread(() -> {
+                if (fragment.isLastFragment() && !fragment.isFinished) {
+                    show();
+                } else {
+                    stopSearch();
+                }
+            });
         }
     }
 
