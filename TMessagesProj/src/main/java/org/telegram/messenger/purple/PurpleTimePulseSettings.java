@@ -24,7 +24,7 @@ public final class PurpleTimePulseSettings {
     }
 
     private static final PurpleTimePulseSettings DEFAULT = new PurpleTimePulseSettings(
-            true, true, 300, 60, 300,
+            true, true, 300, 120, 300,
             new Level[]{Level.GENTLE, Level.STRONGER, Level.GENTLE, Level.STRONGER, Level.GENTLE, Level.VERY_STRONG},
             new Look[]{new Look(0xff38b6a5, .32, 1), new Look(0xfff5ac49, .50, 2),
                     new Look(0xffee67b3, .72, 3)});
