@@ -936,7 +936,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
 
         float progress = Math.min(collapsedProgress, collapsedProgress2);
 
-        final float barOffsetX = actionBar.getX() - getX();
+        final int barOffsetX = actionBar.getLeft() - getLeft();
         titleRight = org.telegram.ui.PurpleDialogsHeaderLayout.menuLeft(actionBar.menu, getWidth() - barOffsetX) + barOffsetX;
         final float clipRightPadding = (getWidth() - titleRight) * progress;
         final boolean needSaveLayer = progress != 0 && clipRightPadding > 0;

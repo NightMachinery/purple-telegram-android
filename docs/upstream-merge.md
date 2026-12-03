@@ -656,6 +656,8 @@ uses that same rendered boundary for the collapsed title, logo and emoji status
 beside the story avatars. `PurpleDialogsHeaderLayout` owns the boundary and sizing
 calculations. Keep the menu child's laid-out position so margins and translations
 are counted when Peek or the passcode lock changes visibility.
+The two headers share the slide transform. Use their layout origins to map
+between them because the menu side of that transform is applied to the canvas.
 No LaunchActivity lifecycle hook is needed by Peek: its Purple controller observes the
 owning activity's lifecycle and the existing global account-change event.
 
