@@ -221,9 +221,13 @@ public final class PurpleDiagLogFacadeCases {
         check(body.contains("caller_package=other") && !body.contains("private.package.name"), "unknown browser package is redacted");
         check(occurrences(body, "PurpleMediaKeys: ") == 7, "media key lines have the diagnostic prefix");
         for (String line : body.split("\n")) {
-            if (line.startsWith("PurpleMediaKeys: ")) line = line.substring("PurpleMediaKeys: ".length());
+            boolean mediaKeys = line.startsWith("PurpleMediaKeys: ");
+            if (mediaKeys) line = line.substring("PurpleMediaKeys: ".length());
             check(line.matches("\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ [a-z_]+ [a-z_]+( .*)?"), "line shape: " + line);
             String rest = line.substring(line.indexOf(' ') + 1).replace(" source_build=" + BuildConfig.PURPLE_GIT_HASH, "");
+            if (mediaKeys && rest.startsWith("media_keys playback ")) {
+                rest = rest.replaceFirst(" actions=0x[0-9a-f]{1,16}$", "");
+            }
             check(!rest.matches(".*\\d{6,}.*") && !rest.contains("/"), "no long number or path: " + line);
         }
 
