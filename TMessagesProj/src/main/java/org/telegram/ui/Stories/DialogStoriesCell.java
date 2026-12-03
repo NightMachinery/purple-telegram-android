@@ -162,6 +162,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
     ActionBarAnimatedSubtitleOverlayContainer subtitleOverlayContainer;
     ImageView telegramLogoView;
     ImageView emojiStatusView;
+    private float titleRight;
     AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable statusDrawable;
     boolean drawCircleForce;
     ArrayList<Runnable> afterNextLayout = new ArrayList<>();
@@ -326,6 +327,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
 
         titleView = new AnimatedTextView(getContext(), true, true, false);
         titleView.setGravity(Gravity.LEFT);
+        titleView.setEllipsizeByGradient(true);
         titleView.setTextColor(getTextLogoColor());
         titleView.setTypeface(AndroidUtilities.bold());
         titleView.setPadding(0, dp(8), 0, dp(8));
@@ -683,6 +685,18 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
     Comparator<StoryCell> comparator = (o1, o2) -> o2.position - o1.position;
 
     @Override
+    protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
+        if (child != titleView && child != telegramLogoView && child != emojiStatusView && child != subtitleOverlayContainer) {
+            return super.drawChild(canvas, child, drawingTime);
+        }
+        final int save = canvas.save();
+        canvas.clipRect(0, 0, titleRight, getHeight());
+        final boolean result = super.drawChild(canvas, child, drawingTime);
+        canvas.restoreToCount(save);
+        return result;
+    }
+
+    @Override
     protected void dispatchDraw(Canvas canvas) {
         canvas.save();
         if (clipTop > 0) {
@@ -922,7 +936,9 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
 
         float progress = Math.min(collapsedProgress, collapsedProgress2);
 
-        final float clipRightPadding = actionBar.menu.getVisibleItemsMeasuredWidthWithAlpha() * progress - dp(6);
+        final float barOffsetX = actionBar.getX() - getX();
+        titleRight = org.telegram.ui.PurpleDialogsHeaderLayout.menuLeft(actionBar.menu, getWidth() - barOffsetX) + barOffsetX;
+        final float clipRightPadding = (getWidth() - titleRight) * progress;
         final boolean needSaveLayer = progress != 0 && clipRightPadding > 0;
         if (needSaveLayer) {
             final float clipWidth = getWidth() - clipRightPadding;
@@ -944,12 +960,14 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
             int cellWidth = dp(72);
             lastViewRight += -cellWidth + getAvatarRight(cellWidth, collapsedProgress) + dp(12);
             titleView.setTranslationX(lastViewRight);
-            titleView.getDrawable().setRightPadding(lastViewRight - dp(12) + actionBar.menu.getVisibleItemsMeasuredWidthWithAlpha() * progress);
+            float titleWidth = Math.max(0, titleRight - lastViewRight) / titleView.getScaleX();
+            titleView.setRightPadding(Math.max(0, titleView.getWidth() - titleWidth));
 
-            telegramLogoView.setTranslationX(titleView.getTranslationX() + dp(1));
+            org.telegram.ui.PurpleDialogsHeaderLayout.layoutBrand(
+                    telegramLogoView, emojiStatusView, lastViewRight + dp(1), titleRight,
+                    dp(1) + dpf2(3.33f), !statusDrawable.isEmpty() || statusDrawable.isNotEmpty() > 0);
             telegramLogoView.setTranslationY(bottomY - barOffset + dp(14 + FAKE_TOP_PADDING + 4.333f) + translationOffset /*titleView.getTranslationY() + dpf2(37.33f)*/);
 
-            emojiStatusView.setTranslationX(titleView.getTranslationX() - dpf2(3.33f) + telegramLogoView.getMeasuredWidth());
             emojiStatusView.setTranslationY(bottomY - barOffset + dp(14 - 11 + FAKE_TOP_PADDING + 4.333f) + translationOffset);
 
             subtitleOverlayContainer.setTranslationX(titleView.getTranslationX());

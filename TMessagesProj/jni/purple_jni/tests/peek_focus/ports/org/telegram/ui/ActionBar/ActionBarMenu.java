@@ -1,1 +1,23 @@
-package org.telegram.ui.ActionBar;public class ActionBarMenu {public ActionBarMenuItem last;public ActionBarMenuItem addItem(int id,CharSequence s){return last=new ActionBarMenuItem();}}
+package org.telegram.ui.ActionBar;
+
+import android.view.View;
+import java.util.ArrayList;
+
+public class ActionBarMenu extends View {
+    private final ArrayList<View> children = new ArrayList<>();
+    public ActionBarMenuItem last;
+
+    public ActionBarMenuItem addItem(int id, CharSequence text) {
+        last = new ActionBarMenuItem();
+        children.add(last);
+        return last;
+    }
+
+    public int getChildCount() {
+        return children.size();
+    }
+
+    public View getChildAt(int index) {
+        return children.get(index);
+    }
+}

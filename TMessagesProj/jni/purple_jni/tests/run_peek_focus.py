@@ -23,7 +23,7 @@ main=a.output/'PeekFocusMain.java';main.write_text('''import java.io.File;public
  File actual=new File(type.getProtectionDomain().getCodeSource().getLocation().toURI()).getCanonicalFile();
  if(!expected.equals(actual))throw new AssertionError("business class shadow: "+name);}
  org.telegram.ui.PeekFocusCases.main(new String[]{a[1]});}}\n''')
-sources=list((tests/'peek_focus/ports').rglob('*.java'))+[tests/'peek_focus/PeekFocusCases.java',tests/'peek_focus/PeekReadyCases.java',tests/'peek_focus/PeekEscalationCases.java',tests/'peek_focus/PeekEscalationReviewCases.java',main]+list((tests/'peek_focus/reviewer').glob('*.java'))
+sources=list((tests/'peek_focus/ports').rglob('*.java'))+[tests/'peek_focus/HeaderLayoutCases.java',tests/'peek_focus/PeekFocusCases.java',tests/'peek_focus/PeekReadyCases.java',tests/'peek_focus/PeekEscalationCases.java',tests/'peek_focus/PeekEscalationReviewCases.java',main]+list((tests/'peek_focus/reviewer').glob('*.java'))
 (a.output/'inputs.json').write_text(json.dumps([{'path':str(x),'sha256':hashlib.sha256(x.read_bytes()).hexdigest()}for x in sources+list((tests/'peek_focus/actual_gate').glob('*.java'))+[a.receipt,a.library]],indent=2)+'\n')
 def run(name,args):
  (a.output/(name+'.argv.json')).write_text(json.dumps(list(map(str,args)),indent=2)+'\n')
@@ -31,6 +31,7 @@ def run(name,args):
  print(name,r.returncode,flush=True);print((a.output/(name+'.log')).read_text()[-4000:],flush=True)
  if r.returncode:raise SystemExit(r.returncode)
 run('javac',[compiler,'-source','8','-target','8','-proc:none','-sourcepath',empty,'-cp',classpath,'-d',classes]+sources)
+run('header-layout',[compiler.with_name('java'),'-cp',str(classes)+os.pathsep+classpath,'org.telegram.ui.HeaderLayoutCases'])
 scenarios=['model','background','replacement','transitions','off','startup','failed-state','toggles','enable-during-wait','failed-preference','legacy-lock','resume-lock','gate-backstop','hidden-exit','end-button']
 scenarios+=['lock-'+s for s in ['screen','launch','external']]
 scenarios+=['cancel-'+s for s in ['pause','stop','destroy','screen','launch','external','screen-on','launch-on','external-on']]

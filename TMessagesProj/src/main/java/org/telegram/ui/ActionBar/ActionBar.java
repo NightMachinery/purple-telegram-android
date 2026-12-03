@@ -530,7 +530,10 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         boolean clip = shouldClipChild(child);
         if (clip) {
             canvas.save();
-            canvas.clipRect(0, -getTranslationY() + (occupyStatusBar ? AndroidUtilities.statusBarHeight : 0), getMeasuredWidth(), getMeasuredHeight());
+            float clipRight = child == titlesContainer
+                    ? org.telegram.ui.PurpleDialogsHeaderLayout.menuLeft(menu, getMeasuredWidth())
+                    : getMeasuredWidth();
+            canvas.clipRect(0, -getTranslationY() + (occupyStatusBar ? AndroidUtilities.statusBarHeight : 0), clipRight, getMeasuredHeight());
         }
         boolean result = super.drawChild(canvas, child, drawingTime);
         if (supportsHolidayImage && !titleOverlayShown && !LocaleController.isRTL && (child == titleTextView[0] || child == titleTextView[1] || child == titlesContainer && useContainerForTitles)) {
@@ -1564,6 +1567,14 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
 
 
+    private int getTitleLeft() {
+        boolean hasBack = backButtonImageView != null && backButtonImageView.getVisibility() != GONE;
+        int inset = hasBack
+                ? (glassMode ? 76 : AndroidUtilities.isTablet() ? 80 : 72)
+                : (glassMode ? 24 : AndroidUtilities.isTablet() ? 26 : 18);
+        return dp(inset) + additionalTextLeft;
+    }
+
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int width = MeasureSpec.getSize(widthMeasureSpec);
@@ -1583,14 +1594,10 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
         setMeasuredDimension(width, actionBarHeight + (occupyStatusBar ? AndroidUtilities.statusBarHeight : 0) + extraHeight);
 
-        int textLeft;
+        int textLeft = getTitleLeft();
         if (backButtonImageView != null && backButtonImageView.getVisibility() != GONE) {
             backButtonImageView.measure(MeasureSpec.makeMeasureSpec(dp(54), MeasureSpec.EXACTLY), actionBarHeightSpec);
-            textLeft = dp(AndroidUtilities.isTablet() ? 80 : 72);
-        } else {
-            textLeft = dp(AndroidUtilities.isTablet() ? 26 : 18);
         }
-        // textLeft += additionalTextLeft;
 
         if (menu != null && menu.getVisibility() != GONE) {
             int menuWidth;
@@ -1620,15 +1627,12 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
         for (int i = 0; i < 2; i++) {
             if (titleTextView[0] != null && titleTextView[0].getVisibility() != GONE || subtitleTextView != null && subtitleTextView.getVisibility() != GONE) {
-                int menuWidth = menu != null ? menu.getMeasuredWidth() : 0;
-                int availableWidth;
-                if (centerTitleAndGlass) {
-                    int sideInset = Math.max(textLeft, menuWidth + dp(16) + titleRightMargin);
-                    availableWidth = width - sideInset * 2;
-                } else {
-                    availableWidth = width - menuWidth - dp(16) - textLeft - titleRightMargin;
-                }
-                availableWidth = Math.max(availableWidth, 0);
+                boolean hasMenu = menu != null && menu.getVisibility() != GONE;
+                int availableWidth = org.telegram.ui.PurpleDialogsHeaderLayout.titleWidth(
+                        width, textLeft, hasMenu ? menu.getMeasuredWidth() : 0,
+                        hasMenu ? menu.getTranslationX() : 0,
+                        titlesContainer != null ? titlesContainer.getTranslationX() : 0,
+                        dp(16) + titleRightMargin, centerTitleAndGlass);
 
                 if (((fromBottom && i == 0) || (!fromBottom && i == 1)) && overlayTitleAnimation && titleAnimationRunning) {
                     titleTextView[i].setTextSize(glassMode ? 17 : !AndroidUtilities.isTablet() && getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? 18 : 20);
@@ -1708,14 +1712,10 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             checkAvatarContainerWidth(animatorAvatarContainerWidth.isAnimating());
         }
 
-        int textLeft;
+        int textLeft = getTitleLeft();
         if (backButtonImageView != null && backButtonImageView.getVisibility() != GONE) {
             backButtonImageView.layout(0, additionalTop, backButtonImageView.getMeasuredWidth(), additionalTop + backButtonImageView.getMeasuredHeight());
-            textLeft = glassMode ? dp(76) : dp(AndroidUtilities.isTablet() ? 80 : 72);
-        } else {
-            textLeft = glassMode ? dp(24) : dp(AndroidUtilities.isTablet() ? 26 : 18);
         }
-        textLeft += additionalTextLeft;
 
         if (menu != null && menu.getVisibility() != GONE) {
             int menuLeft = menu.searchFieldVisible() ? dp(menuOccupyBack ? 0 : AndroidUtilities.isTablet() ? 74 : 66) : (getMeasuredWidth()) - menu.getMeasuredWidth();

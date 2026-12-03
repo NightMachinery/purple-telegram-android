@@ -50,6 +50,7 @@ file TMessagesProj/src/main/java/org/telegram/messenger/video/MediaCodecVideoCon
 file TMessagesProj/src/main/java/org/telegram/messenger/video/Mp4Movie.java 2 0 2
 file TMessagesProj/src/main/java/org/telegram/messenger/video/VideoAds.java 1 0 1
 file TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java 7 1 4
+file TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java 20 20 5
 file TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenu.java 1 0 1
 file TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenuItem.java 8 1 2
 file TMessagesProj/src/main/java/org/telegram/ui/Adapters/ContactsAdapter.java 55 24 16
@@ -103,7 +104,7 @@ file TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java 19 15 14
 file TMessagesProj/src/main/java/org/telegram/ui/SecretMediaViewer.java 2 1 2
 file TMessagesProj/src/main/java/org/telegram/ui/SecretVoicePlayer.java 2 1 2
 file TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java 8 0 4
-file TMessagesProj/src/main/java/org/telegram/ui/Stories/DialogStoriesCell.java 8 5 4
+file TMessagesProj/src/main/java/org/telegram/ui/Stories/DialogStoriesCell.java 30 9 8
 file TMessagesProj/src/main/java/org/telegram/ui/Stories/PeerStoriesView.java 2 2 1
 file TMessagesProj/src/main/java/org/telegram/ui/Stories/StoriesController.java 3 0 3
 file TMessagesProj/src/main/java/org/telegram/ui/Stories/StoryViewer.java 2 2 2

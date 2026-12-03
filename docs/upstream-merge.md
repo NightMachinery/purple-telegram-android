@@ -650,6 +650,12 @@ The MD label must not be mistaken for ordinary Copy during action-mode merges.
 passcode item's accessibility label. `PurpleDialogsHooks` delegates this row to
 `PurplePeekControls`; the handler and visibility policy stay in Purple code.
 The existing passcode, search, profile and daily controls remain caller-owned.
+`ActionBar` shares the title origin between measurement and layout and clips the
+chat-list title container at the first visible menu child. `DialogStoriesCell`
+uses that same rendered boundary for the collapsed title, logo and emoji status
+beside the story avatars. `PurpleDialogsHeaderLayout` owns the boundary and sizing
+calculations. Keep the menu child's laid-out position so margins and translations
+are counted when Peek or the passcode lock changes visibility.
 No LaunchActivity lifecycle hook is needed by Peek: its Purple controller observes the
 owning activity's lifecycle and the existing global account-change event.
 

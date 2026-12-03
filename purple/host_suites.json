@@ -698,8 +698,9 @@
         "--output",
         "{output}"
       ],
-      "coverage": "Actual AGP lifecycle, Ready keys/buttons and option classification with synthetic Android dependencies; real core JNI.",
+      "coverage": "Actual AGP lifecycle, Ready keys/buttons, option classification and chat-list header layout with synthetic Android dependencies; real core JNI.",
       "expects": {
+        "header-layout:HEADER_LAYOUT_CHECKS": 16,
         "background:PEEK_FOCUS_background_CHECKS": 5,
         "cancel-destroy:PEEK_FOCUS_cancel-destroy_CHECKS": 4,
         "cancel-external-on:PEEK_FOCUS_cancel-external-on_CHECKS": 5,
