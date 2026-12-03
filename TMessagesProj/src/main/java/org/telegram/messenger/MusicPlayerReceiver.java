@@ -17,6 +17,7 @@ public class MusicPlayerReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
+        org.telegram.messenger.purple.PurpleMediaKeys.musicReceiver(intent);
         if (intent.getAction().equals(Intent.ACTION_MEDIA_BUTTON)) {
             if (intent.getExtras() == null) {
                 return;

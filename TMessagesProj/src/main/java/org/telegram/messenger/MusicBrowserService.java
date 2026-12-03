@@ -37,12 +37,14 @@ public class MusicBrowserService extends MediaBrowserService {
 
     @Override
     public void onDestroy() {
+        org.telegram.messenger.purple.PurpleMediaKeys.browserDestroyed();
         super.onDestroy();
     }
 
     @Nullable
     @Override
     public BrowserRoot onGetRoot(String clientPackageName, int clientUid, Bundle rootHints) {
+        org.telegram.messenger.purple.PurpleMediaKeys.browserConnection(clientPackageName);
         if (clientPackageName == null) {
             return null;
         }

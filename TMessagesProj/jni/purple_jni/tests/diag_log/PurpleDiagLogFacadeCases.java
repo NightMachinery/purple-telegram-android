@@ -146,6 +146,16 @@ public final class PurpleDiagLogFacadeCases {
         check(PurpleDiagLogStore.line(0, "recordings", "trace_build", PurpleDiagLogStore.sourceBuild("/SENSITIVE_PATH/person.test")).contains("source_build=unknown"), "source stamp rejects arbitrary text");
         check(PurpleDiagLogStore.line(0, "recordings", "trace_build", PurpleDiagLogStore.sourceBuild("abcdef012345+dirty")).contains("source_build=abcdef012345+dirty"), "typed source stamp preserves the dirty build marker");
 
+        for (int i = 0; i < 4; i++) {
+            PurpleDiagLog.mediaKeys("media_button", PurpleDiagLog.code("source", "player"),
+                    PurpleDiagLog.count("key_code", 79), PurpleDiagLog.count("key_action", 0),
+                    PurpleDiagLog.count("repeat_count", 1));
+        }
+        PurpleDiagLog.mediaKeys("playback", PurpleDiagLog.count("state", 3),
+                PurpleDiagLogStore.mediaActions(0x1040208L));
+        PurpleDiagLog.mediaKeys("browser_connection", PurpleDiagLogStore.mediaBrowserCaller("com.android.systemui"));
+        PurpleDiagLog.mediaKeys("browser_connection", PurpleDiagLogStore.mediaBrowserCaller("private.package.name"));
+
         // A legacy export in files/logs from the first diagnostic build.
         File logs = new File(app, PurpleDiagLog.LEGACY_EXPORT_DIRECTORY);
         check(logs.mkdirs(), "legacy export folder");
@@ -204,7 +214,14 @@ public final class PurpleDiagLogFacadeCases {
         check(body.contains("error=RuntimeException:\"user <email> <handle> <phone> token <hex> id # <q>\""),
                 "the exported error is scrubbed: " + body);
         check(body.contains(" diag export_failed reason=invalid invalid=invalid\n"), "non-words are refused: " + body);
+        String mediaKey = " media_keys media_button source=player key_code=79 key_action=0 repeat_count=1";
+        check(occurrences(body, mediaKey) == 4, "every media button receipt survives repeat suppression");
+        check(body.contains(" media_keys playback state=3 actions=0x1040208"), "full playback action mask survives export");
+        check(body.contains("caller_package=com.android.systemui"), "known browser package survives export");
+        check(body.contains("caller_package=other") && !body.contains("private.package.name"), "unknown browser package is redacted");
+        check(occurrences(body, "PurpleMediaKeys: ") == 7, "media key lines have the diagnostic prefix");
         for (String line : body.split("\n")) {
+            if (line.startsWith("PurpleMediaKeys: ")) line = line.substring("PurpleMediaKeys: ".length());
             check(line.matches("\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ [a-z_]+ [a-z_]+( .*)?"), "line shape: " + line);
             String rest = line.substring(line.indexOf(' ') + 1).replace(" source_build=" + BuildConfig.PURPLE_GIT_HASH, "");
             check(!rest.matches(".*\\d{6,}.*") && !rest.contains("/"), "no long number or path: " + line);

@@ -30,6 +30,11 @@ final class TextUtils {
     static boolean isEmpty(CharSequence text) { return text == null || text.length() == 0; }
 }
 
+final class PurpleMediaKeys {
+    static final ArrayList<String> events = new ArrayList<>();
+    static void sleepTimer(String event) { events.add(event); }
+}
+
 final class FileLog {
     static final ArrayList<Throwable> errors = new ArrayList<>();
     static void e(Throwable error) { errors.add(error); }
@@ -315,6 +320,7 @@ final class TelegramMediaSession {
     }
 
     final class SessionCallback {
+        private void logTransport(String event) {}
         //@EXTRACT session public void onPlay() {
         //@EXTRACT session public void onPause() {
         //@EXTRACT session public void onPrepareFromMediaId(String mediaId, Bundle extras) {
@@ -442,7 +448,9 @@ public final class PurpleSleepTimerDeferredCases {
         expiry.cb.onPlayFromMediaId(ADA + "_1", null);
         expiry.expire();
         check(expiry.silentOn(expiry.radio.get(0), 1) && expiry.blocked(), "expiry pauses while the load is pending");
+        PurpleMediaKeys.events.clear();
         expiry.finish(ADA);
+        check(PurpleMediaKeys.events.equals(Arrays.asList("play_dropped")), "expiry logs the dropped Play");
         check(expiry.silentOn(expiry.radio.get(0), 1) && expiry.blocked(), "a load completing after expiry stays silent");
         check(expiry.media.musicObjects.get(ADA) == expiry.ada, "the stock load still stores the list");
         expiry.cb.onPlayFromMediaId(ADA + "_2", null);
@@ -554,9 +562,12 @@ public final class PurpleSleepTimerDeferredCases {
         duringExpiry.media.finish(new TelegramMediaSession.Load(RADIO, 0), duringExpiry.radio);
         duringExpiry.inApp(duringExpiry.radio.get(0));
         duringExpiry.cb.onPrepareFromMediaId(ADA + "_2", null);
+        PurpleMediaKeys.events.clear();
         duringExpiry.cb.onPlay();
         duringExpiry.expire();
         duringExpiry.finish(ADA);
+        check(PurpleMediaKeys.events.equals(Arrays.asList("play_deferred", "play_dropped")),
+                "expiry logs the dropped Play that was deferred for prepare");
         check(duringExpiry.silentOn(duringExpiry.radio.get(0), 1) && duringExpiry.blocked()
                 && duringExpiry.media.lastSelectedDialog == ADA, "expiry revokes that Play but keeps the silent selection");
         duringExpiry.cb.onPlay();

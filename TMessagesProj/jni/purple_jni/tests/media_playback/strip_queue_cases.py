@@ -101,6 +101,7 @@ public class MediaController {
  public void complete(){if(playingMessageObject.isRoundVideo()){completeRound();return;}MessageObject messageObject=playingMessageObject;'''+completion+'''}
  public void cleanupPlayer(boolean notify,boolean stopService,boolean byVoiceEnd,boolean transfer){MessageObject lastFile=playingMessageObject;playingMessageObject=null;boolean playingNext=false;'''+cleanup+'''}
 '''+ 'public void completeRound(){'+round_end+'}'+restore+no_next+setter+'}')
+    put('org/telegram/messenger/purple/PurpleMediaKeys.java', 'package org.telegram.messenger.purple;public class PurpleMediaKeys {public static void musicReceiver(android.content.Intent i){}}')
     put('org/telegram/messenger/MusicPlayerReceiver.java', receiver)
     palette = block((java / 'ui/PurpleRecordingStrip.java').read_text(), '    private void recolor()').replace('private void', 'public void', 1)
     put('org/telegram/ui/StripPalettePort.java', PALETTE.replace('RECOLOR_BODY', palette))

@@ -108,6 +108,14 @@ assert text.count('PurpleSeek.') == 5 and text.count('import org.telegram.messen
 timer_update = 'if (org.telegram.messenger.purple.PurpleSleepTimerAudio.updateLocalTransport(MediaController.getInstance(), this::updatePlaybackState)) return;'
 assert text.count(timer_play) == 1 and text.count(timer_update) == 1, 'MusicPlayerService: one timer Play and one local transport update'
 seek_text = text.replace(timer_play, '').replace(timer_update, '')
+media_key_hooks = [
+    'import org.telegram.messenger.purple.PurpleMediaKeys;',
+    'mediaSession = new PurpleMediaKeys.Session(this, "telegramAudioPlayer", PurpleMediaKeys.PLAYER);',
+    'mediaSession.setCallback(new PurpleMediaKeys.Callback(PurpleMediaKeys.PLAYER) {',
+]
+for hook in media_key_hooks:
+    assert seek_text.count(hook) == 1, 'MusicPlayerService: ' + hook
+    seek_text = seek_text.replace(hook, '')
 assert 'purple.Purple' not in seek_text.replace('import org.telegram.messenger.purple.PurpleSeek;', ''), 'MusicPlayerService: no unrelated Purple class'
 pinned += 1
 helper = hooked['ui/PurpleRecordingStrip.java'].read_text(encoding='utf-8')

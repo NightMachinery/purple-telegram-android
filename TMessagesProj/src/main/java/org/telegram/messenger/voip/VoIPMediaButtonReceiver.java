@@ -13,6 +13,7 @@ public class VoIPMediaButtonReceiver extends BroadcastReceiver {
 	@Override
 	public void onReceive(Context context, Intent intent) {
 		if (Intent.ACTION_MEDIA_BUTTON.equals(intent.getAction())) {
+			org.telegram.messenger.purple.PurpleMediaKeys.voipReceiver(intent, VoIPService.getSharedInstance() != null);
 			if (VoIPService.getSharedInstance() == null) {
 				return;
 			}

@@ -34,8 +34,9 @@ file TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java
 file TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java 1 1 1
 file TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java 67 3 30
 file TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java 119 41 28
-file TMessagesProj/src/main/java/org/telegram/messenger/MusicPlayerReceiver.java 3 3 2
-file TMessagesProj/src/main/java/org/telegram/messenger/MusicPlayerService.java 16 1 7
+file TMessagesProj/src/main/java/org/telegram/messenger/MusicBrowserService.java 2 0 1
+file TMessagesProj/src/main/java/org/telegram/messenger/MusicPlayerReceiver.java 4 3 3
+file TMessagesProj/src/main/java/org/telegram/messenger/MusicPlayerService.java 23 3 7
 file TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java 87 62 53
 file TMessagesProj/src/main/java/org/telegram/messenger/OpenAttachedMenuBotReceiver.java 1 0 1
 file TMessagesProj/src/main/java/org/telegram/messenger/OpenChatReceiver.java 1 0 1
@@ -43,12 +44,13 @@ file TMessagesProj/src/main/java/org/telegram/messenger/ScreenReceiver.java 4 0 
 file TMessagesProj/src/main/java/org/telegram/messenger/SecretChatHelper.java 1 0 1
 file TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java 68 19 42
 file TMessagesProj/src/main/java/org/telegram/messenger/SharedConfig.java 3 1 3
-file TMessagesProj/src/main/java/org/telegram/messenger/TelegramMediaSession.java 10 4 8
+file TMessagesProj/src/main/java/org/telegram/messenger/TelegramMediaSession.java 24 6 13
 file TMessagesProj/src/main/java/org/telegram/messenger/TranslateController.java 4 1 4
 file TMessagesProj/src/main/java/org/telegram/messenger/UserConfig.java 6 0 4
 file TMessagesProj/src/main/java/org/telegram/messenger/video/MediaCodecVideoConvertor.java 8 3 4
 file TMessagesProj/src/main/java/org/telegram/messenger/video/Mp4Movie.java 2 0 2
 file TMessagesProj/src/main/java/org/telegram/messenger/video/VideoAds.java 1 0 1
+file TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPMediaButtonReceiver.java 1 0 1
 file TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java 7 1 4
 file TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java 20 20 5
 file TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenu.java 1 0 1

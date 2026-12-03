@@ -21,6 +21,10 @@ final class AndroidUtilities {
     static void runOnUIThread(Runnable action,int delay) { if(delay!=100)throw new AssertionError("route delay");queued.add(action); }
     static void drain() { ArrayList<Runnable> copy=new ArrayList<>(queued);queued.clear();for(Runnable action:copy)action.run(); }
 }
+final class PurpleMediaKeys {
+    static void sleepTimer(String event) {}
+}
+
 final class VideoPlayer {
     static int nativeStarts;
     static final class Backend {

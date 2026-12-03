@@ -40,6 +40,7 @@ import androidx.core.app.NotificationCompat;
 import androidx.media3.common.C;
 
 import org.telegram.messenger.audioinfo.AudioInfo;
+import org.telegram.messenger.purple.PurpleMediaKeys;
 import org.telegram.messenger.purple.PurpleSeek;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
@@ -113,25 +114,28 @@ public class MusicPlayerService extends Service implements NotificationCenter.No
         });
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            mediaSession = new MediaSessionCompat(this, "telegramAudioPlayer");
+            mediaSession = new PurpleMediaKeys.Session(this, "telegramAudioPlayer", PurpleMediaKeys.PLAYER);
             playbackState = new PlaybackStateCompat.Builder();
             albumArtPlaceholder = Bitmap.createBitmap(AndroidUtilities.dp(102), AndroidUtilities.dp(102), Bitmap.Config.ARGB_8888);
             Drawable placeholder = getResources().getDrawable(R.drawable.nocover_big);
             placeholder.setBounds(0, 0, albumArtPlaceholder.getWidth(), albumArtPlaceholder.getHeight());
             placeholder.draw(new Canvas(albumArtPlaceholder));
-            mediaSession.setCallback(new MediaSessionCompat.Callback() {
+            mediaSession.setCallback(new PurpleMediaKeys.Callback(PurpleMediaKeys.PLAYER) {
                 @Override
                 public void onPlay() {
+                    logTransport("play");
                     org.telegram.messenger.purple.PurpleSleepTimerAudio.transportPlay(MediaController.getInstance());
                 }
 
                 @Override
                 public void onPause() {
+                    logTransport("pause");
                     MediaController.getInstance().pauseMessage(MediaController.getInstance().getPlayingMessageObject());
                 }
 
                 @Override
                 public void onSkipToNext() {
+                    logTransport("skip_next");
                     MessageObject playingMessageObject = MediaController.getInstance().getPlayingMessageObject();
                     if (playingMessageObject != null && playingMessageObject.isMusic()) {
                         MediaController.getInstance().playNextMessage();
@@ -140,6 +144,7 @@ public class MusicPlayerService extends Service implements NotificationCenter.No
 
                 @Override
                 public void onSkipToPrevious() {
+                    logTransport("skip_previous");
                     MessageObject playingMessageObject = MediaController.getInstance().getPlayingMessageObject();
                     if (playingMessageObject != null && playingMessageObject.isMusic()) {
                         MediaController.getInstance().playPreviousMessage();

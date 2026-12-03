@@ -55,6 +55,7 @@ public final class PurpleSleepTimerSession {
             if (command != latest || command.generation != generation || !command.loading) return;
             command.loading = false;
             if (command.play != null && !timer.acceptPlay(command.play)) {
+                PurpleMediaKeys.sleepTimer("play_dropped");
                 if (!command.prepare) return;
                 command.play = null;
             }
@@ -78,12 +79,14 @@ public final class PurpleSleepTimerSession {
     public boolean play(Target target) {
         final Command command = latest;
         if (command != null && command.loading && command.prepare && command.generation == generation) {
+            PurpleMediaKeys.sleepTimer("play_deferred");
             command.play = timer.requestPlay(Slot.AUDIO);
             return true;
         }
         final Prepared selected = prepared;
         supersede(false);
         if (selected == null || selected.generation != generation || !unchanged(selected.before)) return false;
+        PurpleMediaKeys.sleepTimer("play_redirected");
         target.play(selected.mediaId);
         return true;
     }

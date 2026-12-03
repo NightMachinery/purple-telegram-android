@@ -1088,6 +1088,8 @@ copies it drops are counted and reported once as
 `diag repeated area=<area> event=<event> count=<n>`, when the ten minutes end,
 when the line falls out of the 64 most recent ones, or at the next Export, so
 one failure that repeats thousands of times cannot push every other line out.
+Headset button receipts and media session state changes are captured
+automatically. See [Bluetooth play/pause diagnostics](docs/bluetooth-media-buttons.md).
 Crashes and other process exits are recorded there too, as code names and
 codes only (see **Media recording** above).
 

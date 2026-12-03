@@ -32,9 +32,10 @@ import java.util.regex.Pattern;
  * a boolean, or a word from the fixed {@link #VOCABULARY}. Areas, events,
  * field names, reason codes and other enumerated values must all be words of
  * that list; anything else is written as {@value #INVALID}. There is no field
- * that takes a long, and no field that takes free text except an exception
- * message. That message is scrubbed (see {@link #sanitize}), and JSON
- * exceptions keep only their class, because their messages echo input values.
+ * that takes a long except the media playback action mask. Unrecognized
+ * browser packages are redacted. Exception messages are scrubbed (see
+ * {@link #sanitize}), and JSON exceptions keep only their class because their
+ * messages echo input values.
  * Other words of an exception message are kept, so callers log exceptions
  * whose messages are Purple's own constant text.
  *
@@ -59,6 +60,12 @@ public final class PurpleDiagLogStore {
             "media_trace", "trace_build", "source_build", "capture_budget", "audio_record_start_returned", "resume_applied", "pause_preview_ready", "chat_hidden", "chat_visible", "process_hi", "process_lo", "take_hi", "take_lo", "backend", "elapsed_s", "elapsed_ms", "cap_s", "stop_s", "stop_ms", "legacy", "v2", "voice", "split", "capture", "started", "pause_request", "pause_ack", "resume_request", "resume_ack", "background", "foreground", "docked", "expanded", "discard_modal", "discard_cancel", "discard_request", "stop_request", "deadline", "audio_input_eos", "audio_output_eos", "video_input_eos", "video_output_eos", "drain_returned", "muxer_complete", "audio_encoder_release_returned", "video_encoder_release_returned", "flip_frame_submitted", "release_returned", "failure", "flip_request", "flip_configured", "flip_first_frame", "retain_request", "retain_saved", "retain_failed", "retry", "split_created", "split_cancelled", "split_cleanup", "state_starting", "state_recording", "state_pausing", "state_previewing", "state_resuming", "state_finishing", "state_completed", "state_error", "state_released",
             // diagnostics itself
             "diag", "export", "exported", "export_failed", "cleared", "clear_failed", "lines",
+            "media_keys", "player", "browser", "music_receiver", "voip_receiver", "sleep_timer",
+            "set_active", "active", "playback", "release", "media_button", "key_code", "key_action",
+            "repeat_count", "key_present", "call_active", "play", "pause", "skip_next", "skip_previous",
+            "skip_to_queue_item", "play_from_media_id", "play_from_search", "browser_connection",
+            "browser_destroyed", "play_deferred", "play_redirected", "play_dropped", "pending_advance",
+            "remote_play_fenced",
             // the repeat limit (PurpleDiagRepeats): diag repeated area=<word> event=<word> count=<dropped>
             "repeated", "area", "event", "count",
             "playlists", "screen_result", "status", "storage", "add", "library_readable", "library_committed",
@@ -597,6 +604,29 @@ public final class PurpleDiagLogStore {
             out.append(c < 0x20 || c > 0x7e || c == '"' ? ' ' : c);
         }
         return out.toString();
+    }
+
+    static Field mediaActions(long actions) {
+        return new Field("actions", "0x" + Long.toHexString(actions));
+    }
+
+    static Field mediaBrowserCaller(String packageName) {
+        String caller = packageName == null ? "unknown" : packageName;
+        switch (caller) {
+            case "unknown":
+            case "android":
+            case "com.android.systemui":
+            case "com.android.car.media":
+            case "com.android.car.carlauncher":
+            case "com.android.bluetooth":
+            case "com.google.android.bluetooth":
+            case "com.google.android.projection.gearhead":
+            case "com.google.android.mediasimulator":
+            case "org.purple.telegram":
+                return new Field("caller_package", caller);
+            default:
+                return new Field("caller_package", "other");
+        }
     }
 
     /** One line, without its newline: {@code <UTC time> <area> <event> key=value...}. */

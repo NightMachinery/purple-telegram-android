@@ -125,7 +125,9 @@ public final class PurpleSleepTimerAudio implements PurpleSleepTimer.Port {
 
     public boolean allowRemotePlay() {
         timer.check();
-        return !timer.localPause() && !timer.blocked(Slot.AUDIO);
+        final boolean allowed = !timer.localPause() && !timer.blocked(Slot.AUDIO);
+        if (!allowed) PurpleMediaKeys.sleepTimer("remote_play_fenced");
+        return allowed;
     }
 
     public Runnable routePause(MessageObject message) {
@@ -210,7 +212,10 @@ public final class PurpleSleepTimerAudio implements PurpleSleepTimer.Port {
         timer.check();
         final MessageObject message = controller.getPlayingMessageObject();
         if (timer.takePendingAdvance(PurpleSleepTimer.item(message), false)) {
-            if (controller.purpleSleepAdvance()) return;
+            if (controller.purpleSleepAdvance()) {
+                PurpleMediaKeys.sleepTimer("pending_advance");
+                return;
+            }
             controller.seekToProgress(message, 0);
         }
         controller.playMessage(message);

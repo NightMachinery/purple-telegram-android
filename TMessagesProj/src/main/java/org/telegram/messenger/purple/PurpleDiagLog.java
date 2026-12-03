@@ -128,6 +128,13 @@ public final class PurpleDiagLog {
         }
     }
 
+    static void mediaKeys(String event, PurpleDiagLogStore.Field... fields) {
+        try {
+            write("PurpleMediaKeys: " + PurpleDiagLogStore.line(System.currentTimeMillis(), "media_keys", event, fields));
+        } catch (Throwable ignored) {
+        }
+    }
+
     static String repeated(long now, PurpleDiagRepeats.Summary summary) {
         return PurpleDiagLogStore.line(now, "diag", "repeated", code("area", summary.area),
                 code("event", summary.event), count("count", summary.dropped));

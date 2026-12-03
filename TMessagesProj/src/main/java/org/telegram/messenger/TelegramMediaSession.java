@@ -28,6 +28,7 @@ import androidx.collection.LongSparseArray;
 
 import org.telegram.SQLite.SQLiteCursor;
 import org.telegram.messenger.audioinfo.AudioInfo;
+import org.telegram.messenger.purple.PurpleMediaKeys;
 import org.telegram.messenger.purple.PurpleSleepTimerSession;
 import org.telegram.tgnet.NativeByteBuffer;
 import org.telegram.tgnet.TLRPC;
@@ -99,7 +100,7 @@ public class TelegramMediaSession {
         this.currentAccount = UserConfig.selectedAccount;
         this.lastSelectedDialog = AndroidUtilities.getPrefIntOrLong(MessagesController.getNotificationsSettings(currentAccount), "auto_lastSelectedDialog", 0);
 
-        session = new MediaSessionCompat(appContext, SESSION_TAG);
+        session = new PurpleMediaKeys.Session(appContext, SESSION_TAG, PurpleMediaKeys.BROWSER);
         session.setFlags(MediaSessionCompat.FLAG_HANDLES_MEDIA_BUTTONS | MediaSessionCompat.FLAG_HANDLES_TRANSPORT_CONTROLS);
         session.setCallback(new SessionCallback());
 
@@ -614,10 +615,15 @@ public class TelegramMediaSession {
         return null;
     }
 
-    private final class SessionCallback extends MediaSessionCompat.Callback {
+    private final class SessionCallback extends PurpleMediaKeys.Callback {
+
+        SessionCallback() {
+            super(PurpleMediaKeys.BROWSER);
+        }
 
         @Override
         public void onPlay() {
+            logTransport("play");
             if (purpleSleep.play(mediaId -> onPlayFromMediaId(mediaId, null))) return;
             MessageObject messageObject = MediaController.getInstance().getPlayingMessageObject();
             if (messageObject == null) {
@@ -631,11 +637,13 @@ public class TelegramMediaSession {
 
         @Override
         public void onPause() {
+            logTransport("pause");
             MediaController.getInstance().pauseMessage(MediaController.getInstance().getPlayingMessageObject());
         }
 
         @Override
         public void onSkipToNext() {
+            logTransport("skip_next");
             MessageObject playing = MediaController.getInstance().getPlayingMessageObject();
             if (playing != null && playing.isMusic()) {
                 MediaController.getInstance().playNextMessage();
@@ -644,6 +652,7 @@ public class TelegramMediaSession {
 
         @Override
         public void onSkipToPrevious() {
+            logTransport("skip_previous");
             MessageObject playing = MediaController.getInstance().getPlayingMessageObject();
             if (playing != null && playing.isMusic()) {
                 MediaController.getInstance().playPreviousMessage();
@@ -652,6 +661,7 @@ public class TelegramMediaSession {
 
         @Override
         public void onSkipToQueueItem(long queueId) {
+            logTransport("skip_to_queue_item");
             MediaController.getInstance().playMessageAtIndex((int) queueId);
         }
 
@@ -716,6 +726,7 @@ public class TelegramMediaSession {
 
         @Override
         public void onPlayFromMediaId(String mediaId, Bundle extras) {
+            logTransport("play_from_media_id");
             if (TextUtils.isEmpty(mediaId)) return;
             String[] args = mediaId.split("_");
             if (args.length != 2) return;
@@ -750,6 +761,7 @@ public class TelegramMediaSession {
 
         @Override
         public void onPlayFromSearch(String query, Bundle extras) {
+            logTransport("play_from_search");
             if (query == null || query.length() == 0) return;
             String q = query.toLowerCase();
             for (int a = 0; a < dialogs.size(); a++) {
