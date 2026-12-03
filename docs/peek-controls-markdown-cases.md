@@ -27,10 +27,16 @@ review, full application and native qualification remain required.
   of old and new values. Abort preserves the old setting; successful Save changes
   only the setting and does not activate Peek. A concurrent settings edit must
   not be overwritten by the delayed write.
-- Check End Peek beside the lock in narrow portrait, landscape and tablet layouts.
-  It is visible only during active Peek and absent during both countdown kinds.
-  It ends timed and indefinite Peek immediately. Lock, profile, search and daily
-  controls must retain their original behavior.
+- Check the slashed-eye End Peek button in narrow portrait, landscape and tablet
+  layouts, in light and dark. Compare its size and tint with the adjacent search
+  and lock buttons. Check its accessibility name and long-press hint on Android
+  8 or later. It is visible only during active Peek and absent during both
+  countdown kinds. It ends timed and indefinite Peek immediately.
+- With Peek and the passcode lock independently on and off, collapse the stories
+  strip and check that the logo, emoji status and a long overlay title fit before
+  search. Repeat with the stories strip absent, with and without a status, in an
+  RTL language, and at the largest system font setting. Open search and toggle
+  the passcode to exercise menu re-layout.
 - With the exit checkbox on, manually end Peek, expire it and end it through the
   configured app-lock policy. Close a conversation hidden by the restored preset
   or an everywhere override, but preserve chats visible through unread rules,

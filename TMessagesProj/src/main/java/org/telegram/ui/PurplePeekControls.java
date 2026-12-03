@@ -85,8 +85,12 @@ public final class PurplePeekControls {
     public static void addEndButton(ActionBarMenu menu) { addEndButton(menu, UserConfig.selectedAccount); }
 
     public static void addEndButton(ActionBarMenu menu, int account) {
-        ActionBarMenuItem item = menu.addItem(END_PEEK, getString(R.string.PurpleEndPeek));
-        item.setContentDescription(getString(R.string.PurpleEndPeek));
+        ActionBarMenuItem item = menu.addItem(END_PEEK, R.drawable.menu_hide_gift);
+        String label = getString(R.string.PurpleEndPeek);
+        item.setContentDescription(label);
+        if (Build.VERSION.SDK_INT >= 26) {
+            item.setTooltipText(label);
+        }
         EndButton bound = new EndButton(item, account);
         item.setOnClickListener(view -> {
             if (bound.identity != null && bound.identity.current() && PurpleGate.peeking(account)) PurpleGate.stopPeek(account);

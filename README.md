@@ -755,8 +755,9 @@ account or preset cancels a pending start. Screen-off and device/passcode lock
 preserve a current wait under the [Ready presence rules](docs/peek-ready.md).
 Pending requests are never restored after process restart.
 Choosing a new duration while Peek is active keeps that Peek running during
-the countdown and replaces it only after confirmation. **End Peek** appears beside the chat-list lock only while Peek is
-active and no countdown is running; it ends Peek immediately.
+the countdown and replaces it only after confirmation. The slashed-eye **End Peek**
+button appears beside the chat-list lock only while Peek is active and no countdown
+is running. Tapping it ends Peek immediately.
 
 Increasing the start delay is instant; decreasing it waits with the current delay.
 Abort leaves the old value intact, and applying the setting does not start Peek.

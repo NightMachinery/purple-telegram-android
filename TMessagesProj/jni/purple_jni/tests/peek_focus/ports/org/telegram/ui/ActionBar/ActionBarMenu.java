@@ -13,6 +13,13 @@ public class ActionBarMenu extends View {
         return last;
     }
 
+    public ActionBarMenuItem addItem(int id, int icon) {
+        last = new ActionBarMenuItem();
+        last.icon = icon;
+        children.add(last);
+        return last;
+    }
+
     public int getChildCount() {
         return children.size();
     }

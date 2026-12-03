@@ -263,6 +263,10 @@ public final class PeekFocusCases {
         setup(false, false, false); active();
         org.telegram.ui.ActionBar.ActionBarMenu menu = new org.telegram.ui.ActionBar.ActionBarMenu();
         PurplePeekControls.addEndButton(menu); check(menu.last.visibility == android.view.View.VISIBLE, "End Peek is available before a restart wait");
+        check(menu.last.icon == org.telegram.messenger.R.drawable.menu_hide_gift, "End Peek uses the stock eye-with-slash icon item");
+        String label = org.telegram.messenger.LocaleController.getString(org.telegram.messenger.R.string.PurpleEndPeek);
+        check(label.equals(menu.last.contentDescription), "End Peek keeps its accessibility name");
+        check(label.equals(menu.last.tooltip), "End Peek exposes its standard long-press tooltip");
         PurplePeekControls.start(fragment, 60); check(menu.last.visibility == android.view.View.GONE, "pending wait temporarily hides End Peek");
         app.pause(activity); due(SystemClock.now + 300); check(menu.last.visibility == android.view.View.VISIBLE, "cancel immediately restores End Peek");
     }
