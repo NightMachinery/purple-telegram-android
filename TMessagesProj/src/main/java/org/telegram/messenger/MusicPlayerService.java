@@ -68,7 +68,10 @@ public class MusicPlayerService extends Service implements NotificationCenter.No
     private AudioManager audioManager;
 
     private static boolean supportBigNotifications = Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN;
-    private static boolean supportLockScreenControls = Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP || !TextUtils.isEmpty(AndroidUtilities.getSystemProperty("ro.miui.ui.version.code"));
+    // Purple: upstream also enabled this on MIUI/HyperOS. There the legacy client's framework
+    // session becomes Android's media-button session and drops headset presses (seen on
+    // HyperOS, Android 14), so only pre-Lollipop devices, below our minimum SDK, use it.
+    private static boolean supportLockScreenControls = Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP;
 
     private MediaSessionCompat mediaSession;
     private PlaybackStateCompat.Builder playbackState;
