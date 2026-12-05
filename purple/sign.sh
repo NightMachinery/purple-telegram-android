@@ -25,5 +25,6 @@ trap 'command rm -f "$Aligned"' EXIT
     --ks "$KEYSTORE" --ks-key-alias "$KEY_ALIAS" \
     --ks-pass "pass:$STORE_PASS" --key-pass "pass:$KEY_PASS" \
     --out "$Out" "$Aligned" 2>/dev/null
-"$Tools/apksigner" verify --print-certs "$Out" 2>/dev/null | grep -m1 'Signer #1 certificate DN'
+# Build-tools 37 prints "V3.0 Signer: certificate DN"; older ones "Signer #1 certificate DN".
+"$Tools/apksigner" verify --print-certs "$Out" 2>/dev/null | grep -m1 -E 'Signer.*certificate DN'
 echo "signed: $Out"
