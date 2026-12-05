@@ -41,9 +41,9 @@ window. Playback state selects Play or Pause, and the session must advertise
 the corresponding action or `ACTION_PLAY_PAUSE`. A double tap needs
 `ACTION_SKIP_TO_NEXT` to call Next. Framework handling takes over from the
 AndroidX callback on API 27 and newer. Android 6 uses a different, active
-session priority list. The legacy `RemoteControlClient` branch runs only
-below the app's minimum API level; the music broadcast receiver still handles
-notification actions. [AndroidX callback](https://developer.android.com/reference/android/support/v4/media/session/MediaSessionCompat.Callback#onMediaButtonEvent(android.content.Intent))
+session priority list. The legacy `RemoteControlClient` branch runs only on
+MIUI or HyperOS below Android 10 (see below); the music broadcast receiver
+still handles notification actions. [AndroidX callback](https://developer.android.com/reference/android/support/v4/media/session/MediaSessionCompat.Callback#onMediaButtonEvent(android.content.Intent))
 [Android 16 callback](https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android-16.0.0_r1/media/java/android/media/session/MediaSession.java)
 [Android 6 routing](https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android-6.0.1_r81/services/core/java/com/android/server/media/MediaSessionStack.java)
 
@@ -56,8 +56,9 @@ HyperOS device. On a HyperOS phone (Android 14), that client and
 legacy client set its playing state last, so Android chose it as the
 media-button session. A live capture showed Bluetooth's `MEDIA_PAUSE` sent to
 that session twice with no playback change, and Purple's diagnostic log of a
-missed press had no `music_receiver` record: the press was dropped. Purple now uses the branch only below its minimum API,
-so `telegramAudioPlayer` receives the keys.
+missed press had no `music_receiver` record: the press was dropped. Upstream 13.3.0 limits the MIUI case to Android 9 and
+older, and Purple takes that line, so on Android 10 and newer
+`telegramAudioPlayer` receives the keys.
 
 ## Source hooks
 
