@@ -4,15 +4,16 @@ import org.telegram.messenger.MessagesController;
 
 public final class PurpleRoundLimits {
     private static final String KEY = "purple_local_round_minutes";
+    private static final int DEFAULT_MINUTES = 5;
     public static final int[] MINUTES = {1, 3, 5};
     private PurpleRoundLimits() { }
 
     public static int minutes(int account) {
-        return normalize(MessagesController.getMainSettings(account).getInt(KEY, 1));
+        return normalize(MessagesController.getMainSettings(account).getInt(KEY, DEFAULT_MINUTES));
     }
 
     public static int normalize(int value) {
-        return value == 3 || value == 5 ? value : 1;
+        return value == 1 || value == 3 || value == 5 ? value : DEFAULT_MINUTES;
     }
 
     public static void setMinutes(int account, int minutes) {

@@ -17,7 +17,7 @@ def run(root, output):
     put('org/telegram/messenger/MessagesController.java',"""package org.telegram.messenger;
       public class MessagesController {public static final Pref[] prefs={new Pref(),new Pref()};
        public static Pref getMainSettings(int a){return prefs[a];}
-       public static class Pref{int value=1;public int getInt(String k,int d){return value;}public Pref edit(){return this;}
+       public static class Pref{Integer value;public int getInt(String k,int d){return value==null?d:value;}public Pref edit(){return this;}
         public Pref putInt(String k,int v){value=v;return this;}public void apply(){}}
       }""")
     put('LimitsCases.java',"""import org.telegram.messenger.purple.PurpleRoundLimits;
@@ -30,10 +30,10 @@ def run(root, output):
       static boolean timer(long t,long purpleRoundLimitMs,boolean stoppedInternal){return t >= """+timer+""" && !stoppedInternal;}
       static int checks;static void check(boolean b,String s){checks++;if(!b)throw new AssertionError(s);}
       public static void main(String[] args){
-       check(PurpleRoundLimits.minutes(0)==1&&PurpleRoundLimits.maximumDurationMs(0)==60000,"unchanged one-minute default");
+       check(PurpleRoundLimits.minutes(0)==5&&PurpleRoundLimits.maximumDurationMs(0)==300000,"five-minute default for an unset account");
        for(int m:new int[]{1,3,5}){
         PurpleRoundLimits.setMinutes(0,m);long cap=PurpleRoundLimits.maximumDurationMs(0);
-        check(cap==m*60000L,"chosen local duration");check(PurpleRoundLimits.minutes(1)==1,"account isolation");
+        check(cap==m*60000L,"chosen local duration");check(PurpleRoundLimits.minutes(1)==5,"account isolation");
         check(!timer(cap-501,cap,false)&&timer(cap-500,cap,false)&&!timer(cap,cap,true),"actual composer cutoff and once-only guard");
         if(m>1){check(!timer(60000,cap,false),"composer keeps recording beyond sixty seconds");}
         LimitsCases nativeSession=new LimitsCases();nativeSession.maximumDurationMs=cap;nativeSession.recordedDurationMs=cap-1000;
@@ -44,7 +44,7 @@ def run(root, output):
         nativeSession.trimStartMs=500;check(nativeSession.canResumeRecording(),"explicit trim makes room for native resume");
         nativeSession.state=State.RECORDING;check(!nativeSession.canResumeRecording(),"cannot resume active session");
        }
-       for(int invalid:new int[]{-1,0,2,4,6,999}){PurpleRoundLimits.setMinutes(0,invalid);check(PurpleRoundLimits.minutes(0)==1,"invalid preference defaults safely");}
+       for(int invalid:new int[]{-1,0,2,4,6,999}){PurpleRoundLimits.setMinutes(0,invalid);check(PurpleRoundLimits.minutes(0)==5,"invalid preference defaults to five minutes");}
        System.out.println("LONG_ROUND_LIMIT_CHECKS="+checks);
       }}""")
     compiler=pathlib.Path(os.environ['JAVA_HOME'])/'bin/javac'

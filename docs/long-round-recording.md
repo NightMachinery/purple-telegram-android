@@ -1,7 +1,7 @@
 # Longer local round recording
 
 The Media recording settings screen offers a per-account local recording length
-of 1, 3 or 5 minutes. The default is one minute. This changes recording length,
+of 1, 3 or 5 minutes. The default is five minutes. An explicitly saved duration still applies. This changes recording length,
 not Telegram's circle format: circles remain at most one minute. Local does not
 mean offline: the delivered native recorder already uploads temporary file parts
 while recording, before message-send approval. This feature does not redesign
