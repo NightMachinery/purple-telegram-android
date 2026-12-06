@@ -129,7 +129,7 @@ public class MediaFitPort extends MediaFitBase {
   int signAt=rtl.indexOf(sign);if((b.getLevelAt(signAt)&1)!=0||b.getLevelAt(signAt)!=b.getLevelAt(signAt+1))throw new AssertionError("seek sign reordered");checks++;
  }return checks;}
 }''')
-    for name in ['PurpleMediaTrace', 'PurpleDiagLogStore']:
+    for name in ['PurpleMediaTrace', 'PurpleLongRoundPlan', 'PurpleDiagLogStore']:
         put('org/telegram/messenger/purple/' + name + '.java', (java / 'messenger/purple' / (name + '.java')).read_text())
     put('android/os/SystemClock.java', 'package android.os;public class SystemClock{public static long now=1000;public static long elapsedRealtime(){return now;}}')
     put('org/telegram/messenger/purple/PurpleLongRoundOriginals.java','package org.telegram.messenger.purple;public class PurpleLongRoundOriginals{public static class Owner{public PurpleMediaTrace.Take trace;}}')
@@ -145,6 +145,10 @@ public class MediaTraceCases{
  a.event(PurpleMediaTrace.Step.PAUSE_REQUEST);android.os.SystemClock.now+=37;a.event(PurpleMediaTrace.Step.PAUSE_ACK);
  String lines=String.join("\\n",PurpleDiagLog.lines);
  if(lines.indexOf("step=pause_request")>=lines.indexOf("step=pause_ack")||!lines.contains("elapsed_ms=37")||!lines.contains("cap_s=180"))throw new AssertionError("actual trace order/cap/monotonic delta");checks++;
+ a.cap(600000,599500);
+ if(!PurpleDiagLog.lines.get(PurpleDiagLog.lines.size()-1).contains("cap_s=600 stop_s=599 stop_ms=500"))throw new AssertionError("ten-minute capture budget truncated");checks++;
+ a.cap(Long.MAX_VALUE,Long.MAX_VALUE);
+ if(!PurpleDiagLog.lines.get(PurpleDiagLog.lines.size()-1).contains("cap_s=605 stop_s=605 stop_ms=0"))throw new AssertionError("capture budget clamp inconsistent");checks++;
  int before=PurpleDiagLog.lines.size();PurpleMediaTrace.begin(0,123456789,"v2",60000);int replaced=PurpleDiagLog.lines.size();a.event(PurpleMediaTrace.Step.MUXER_COMPLETE);
  if(PurpleDiagLog.lines.size()!=replaced||replaced!=before+2)throw new AssertionError("late old generation logged into replacement");checks++;
  PurpleMediaTrace.Take b=PurpleMediaTrace.current(0,123456789);b.event(PurpleMediaTrace.Step.RETAIN_FAILED,false);b.event(PurpleMediaTrace.Step.RETAIN_FAILED,false);

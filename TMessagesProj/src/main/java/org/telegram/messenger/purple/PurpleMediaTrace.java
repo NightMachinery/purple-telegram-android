@@ -55,9 +55,11 @@ public final class PurpleMediaTrace {
             try {
                 if (retired) return;
                 ArrayList<PurpleDiagLogStore.Field> fields = fields();
-                fields.add(PurpleDiagLog.count("cap_s", (int) Math.min(300, Math.max(0, maximumMs / 1000))));
-                fields.add(PurpleDiagLog.count("stop_s", (int) Math.min(300, Math.max(0, stopMs / 1000))));
-                fields.add(PurpleDiagLog.count("stop_ms", (int) (Math.max(0, stopMs) % 1000)));
+                final long boundedMaximumMs = Math.max(0, Math.min(maximumMs, PurpleLongRoundPlan.MAX_MS));
+                final long boundedStopMs = Math.max(0, Math.min(stopMs, PurpleLongRoundPlan.MAX_MS));
+                fields.add(PurpleDiagLog.count("cap_s", (int) (boundedMaximumMs / 1000)));
+                fields.add(PurpleDiagLog.count("stop_s", (int) (boundedStopMs / 1000)));
+                fields.add(PurpleDiagLog.count("stop_ms", (int) (boundedStopMs % 1000)));
                 PurpleDiagLog.event("recordings", "capture_budget", fields.toArray(new PurpleDiagLogStore.Field[0]));
             } catch (Throwable ignored) { }
         }

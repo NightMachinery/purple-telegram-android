@@ -4,19 +4,26 @@ import java.io.IOException;
 import java.util.ArrayList;
 
 public final class PurpleLongRoundDiagnostics {
+    private static final long MAX_DIAGNOSTIC_MS = PurpleLongRoundPlan.MAX_MS + 1000;
+    private static final int LAST_PART_INDEX = (int) ((PurpleLongRoundPlan.MAX_MS - 1) / PurpleLongRoundPlan.PART_MS);
+
     private PurpleLongRoundDiagnostics() { }
 
     private static void time(ArrayList<PurpleDiagLogStore.Field> fields, String name, long us) {
-        final long bounded = us < 0 ? -1 : Math.min(us, 306_000_000L);
+        final long bounded = us < 0 ? -1 : Math.min(us, MAX_DIAGNOSTIC_MS * 1000);
         fields.add(PurpleDiagLog.count(name + "_s", bounded < 0 ? -1 : (int) (bounded / 1_000_000)));
         fields.add(PurpleDiagLog.count(name + "_ms", bounded < 0 ? -1 : (int) (bounded / 1000 % 1000)));
         fields.add(PurpleDiagLog.count(name + "_us", bounded < 0 ? -1 : (int) (bounded % 1000)));
     }
 
+    private static void timeMs(ArrayList<PurpleDiagLogStore.Field> fields, String name, long ms) {
+        time(fields, name, ms < 0 ? -1 : Math.min(ms, MAX_DIAGNOSTIC_MS) * 1000);
+    }
+
     private static ArrayList<PurpleDiagLogStore.Field> fields(String stage, int part) {
         final ArrayList<PurpleDiagLogStore.Field> fields = new ArrayList<>();
         fields.add(PurpleDiagLog.code("step", stage));
-        fields.add(PurpleDiagLog.count("part", part < 0 ? -1 : Math.min(part, 6)));
+        fields.add(PurpleDiagLog.count("part", part < 0 ? -1 : Math.min(part, LAST_PART_INDEX)));
         return fields;
     }
 
@@ -74,7 +81,7 @@ public final class PurpleLongRoundDiagnostics {
     static void metadata(int part, long durationMs, int width, int height, int rotation) {
         try {
             final ArrayList<PurpleDiagLogStore.Field> fields = fields("metadata", part);
-            time(fields, "duration", durationMs < 0 ? -1 : Math.min(durationMs, 306_000L) * 1000);
+            timeMs(fields, "duration", durationMs);
             fields.add(PurpleDiagLog.count("width", width));
             fields.add(PurpleDiagLog.count("height", height));
             fields.add(PurpleDiagLog.count("rotation", rotation));
@@ -99,7 +106,7 @@ public final class PurpleLongRoundDiagnostics {
             fields.add(PurpleDiagLog.count("track", track < 0 ? -1 : Math.min(track, 6)));
             fields.add(PurpleDiagLog.code("kind", kind));
             fields.add(PurpleDiagLog.reason(reason));
-            time(fields, "duration", durationMs < 0 ? -1 : Math.min(durationMs, 306_000L) * 1000);
+            timeMs(fields, "duration", durationMs);
             time(fields, "first", first); time(fields, "last", last); time(fields, "current", current);
             fields.add(PurpleDiagLog.count("count", count));
             fields.add(PurpleDiagLog.count("sync", sync));
@@ -111,8 +118,8 @@ public final class PurpleLongRoundDiagnostics {
     static void duration(String stage, int part, long actualMs, long expectedMs) {
         try {
             final ArrayList<PurpleDiagLogStore.Field> fields = fields(stage, part);
-            time(fields, "duration", actualMs < 0 ? -1 : Math.min(actualMs, 306_000L) * 1000);
-            time(fields, "expected", expectedMs < 0 ? -1 : Math.min(expectedMs, 306_000L) * 1000);
+            timeMs(fields, "duration", actualMs);
+            timeMs(fields, "expected", expectedMs);
             emit("long_duration", fields);
         } catch (Throwable ignored) { }
     }

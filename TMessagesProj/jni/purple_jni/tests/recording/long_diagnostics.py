@@ -129,7 +129,14 @@ public class LongDiagnosticCases {
   reset("ok");check(prepare(false)==null&&Facts.calls==0,"whole ordinary copy still bypasses converter");Facts.work.discard();
   reset("ok");try{PurpleLongRoundMedia.prepare(Facts.source,directory,true,1000000,1000001,Facts.work);throw new AssertionError("invalid trim admitted");}catch(PurpleLongRoundSelection.Invalid expected){check(lines().contains("step=selection"),"invalid trim stays an invalid selection");}
   reset("ok");check(ActualRequestCatch.run(new PurpleLongRoundSelection.Invalid()),"actual UI catch retains invalid-selection flag");check(!ActualRequestCatch.run(Facts.io),"actual UI catch retains ordinary fallback flag");check(lines().contains("step=request")&&lines().contains("exception=io"),"actual UI catch emits typed stage/class");privacy();
-  PurpleDiagLog.lines.clear();PurpleLongRoundDiagnostics.range(0,Long.MAX_VALUE,Long.MIN_VALUE);String bounded=lines();check(bounded.contains("start_s=306 start_ms=0 start_us=0")&&bounded.contains("end_s=neg"),"time values saturate before formatting");check(!bounded.contains(Long.toString(Long.MAX_VALUE)),"no arbitrary long logger");
+  PurpleDiagLog.lines.clear();PurpleLongRoundDiagnostics.range(0,Long.MAX_VALUE,Long.MIN_VALUE);String bounded=lines();check(bounded.contains("start_s=606 start_ms=0 start_us=0")&&bounded.contains("end_s=neg"),"time values saturate before formatting");check(!bounded.contains(Long.toString(Long.MAX_VALUE)),"no arbitrary long logger");
+  PurpleDiagLog.lines.clear();
+  PurpleLongRoundDiagnostics.range(10,545454545L,600000000L);
+  PurpleLongRoundDiagnostics.metadata(-1,600123,360,360,0);
+  PurpleLongRoundDiagnostics.duration("part_duration",Integer.MAX_VALUE,Long.MAX_VALUE,605000);
+  check(lines().contains("part=10 start_s=545 start_ms=454 start_us=545 end_s=600"),"last circle keeps its index and source range");
+  check(lines().contains("duration_s=600 duration_ms=123 duration_us=0"),"ten-minute metadata keeps its precision");
+  check(lines().contains("part=10 duration_s=606 duration_ms=0 duration_us=0 expected_s=605"),"index and duration still saturate safely");
   coverage();
   System.out.println("LONG_OUTPUT_DIAGNOSTIC_CHECKS="+checks);
  }

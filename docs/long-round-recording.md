@@ -180,8 +180,9 @@ Preparation failures record their local stage, part index, native converter
 result and exact existing rejection in the bounded Purple diagnostic log.
 Track summaries include MIME class, duration, first/last/current timestamp,
 sample count, sync and monotonicity facts. Times use seconds, fractional
-milliseconds and fractional microseconds; values at or above306 seconds
-saturate. Fixed vocabulary and bounded fields exclude media paths, account or
+milliseconds and fractional microseconds. Values saturate at 606 seconds, one
+second beyond the source limit. Part indices run from 0 to 10 for up to eleven
+circles. Fixed vocabulary and bounded fields exclude media paths, account or
 chat identifiers and exception messages. Logging failures do not change
 validation, returned exceptions, cancellation or cleanup. Generated copies
 are still removed by the existing owner; diagnostics do not retain media.
