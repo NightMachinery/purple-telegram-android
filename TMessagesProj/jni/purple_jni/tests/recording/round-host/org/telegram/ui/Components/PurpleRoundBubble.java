@@ -1,1 +1,1 @@
-package org.telegram.ui.Components; public class PurpleRoundBubble {public static boolean small; public static void expand(Object v){} public static boolean small(Object v){return small;}}
+package org.telegram.ui.Components; public class PurpleRoundBubble {public static boolean small; public static void expand(Object v){small=false;} public static boolean small(Object v){return small;}}

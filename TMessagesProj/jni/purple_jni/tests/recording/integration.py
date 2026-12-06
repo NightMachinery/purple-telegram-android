@@ -1,5 +1,5 @@
 """Compile exact recording adapters against inert UI and transport boundaries."""
-import os, pathlib, shutil, subprocess
+import os, pathlib, runpy, shutil, subprocess
 
 def run(root, output, baseline_helper=None):
     tests = pathlib.Path(__file__).parent
@@ -100,9 +100,25 @@ public class VoicePreviewCases {
   System.out.println("VOICE_PREVIEW_CHECKS="+checks);
  }
 }""")
+    dock = (java_root / 'messenger/purple/PurpleRecordingDock.java').read_text()
+    block = runpy.run_path(str(tests / 'lifetime.py'))['block']
+    dock_stub = dest / 'org/telegram/messenger/purple/PurpleRecordingDock.java'
+    stub = dock_stub.read_text().replace('package org.telegram.messenger.purple;',
+            'package org.telegram.messenger.purple; import org.telegram.messenger.*;')
+    dock_stub.write_text(stub.rstrip().removesuffix('}') + """
+ public static int voiceOpens;
+ public static class ApplicationLoader {
+  public static final ApplicationLoader applicationContext=new ApplicationLoader();
+  public void startActivity(Object intent){voiceOpens++;}
+ }
+ private static Object openIntent(){return new Object();}
+ public static Host owner;
+ private static Host host(int guid){return guid==state.guid?owner:null;}
+""" + '\n'.join(block(dock, name) for name in ['public interface Host', 'public static void open(', 'public static boolean shown()']) + '}')
+    put('android/view/View.java', 'package android.view;public class View {public static final int VISIBLE=0,INVISIBLE=4;}')
     sources = sorted(dest.rglob('*.java'))
     subprocess.run([str(compiler), '-d', str(dest / 'classes'), *map(str, sources)], check=True)
-    for klass, args in [('org.telegram.ui.LongRoundReviewCases', []), ('org.telegram.ui.RoundReviewCases', ['backdrop']), ('org.telegram.ui.RoundReviewCases', ['destroy']), ('org.telegram.ui.RoundReviewCases', ['paid']), ('org.telegram.ui.VoicePreviewCases', []), ('org.telegram.ui.PaymentCancelCases', []), ('org.telegram.ui.PaymentNextCaptureCases', []), ('org.telegram.ui.CompletionBoundaryCases', [])]:
+    for klass, args in [('org.telegram.ui.RoundDockOpenCases', []), ('org.telegram.ui.LongRoundReviewCases', []), ('org.telegram.ui.RoundReviewCases', ['backdrop']), ('org.telegram.ui.RoundReviewCases', ['destroy']), ('org.telegram.ui.RoundReviewCases', ['paid']), ('org.telegram.ui.VoicePreviewCases', []), ('org.telegram.ui.PaymentCancelCases', []), ('org.telegram.ui.PaymentNextCaptureCases', []), ('org.telegram.ui.CompletionBoundaryCases', [])]:
         subprocess.run([str(compiler.with_name('java')), '-cp', str(dest / 'classes'), klass, *args], check=True)
     mc = (java_root / 'messenger/MediaController.java').read_text()
     assert 'PurpleRecordingVoicePreview.remember(recordingCurrentAccount, recordingAudio,' in mc
@@ -111,7 +127,13 @@ public class VoicePreviewCases {
     assert 'PurpleRecordingDock.beginRoundFinish(currentAccount, recordingGuid)' in camera
     for method in ['public void cancel(boolean byGesture) {', 'public void destroy(boolean async) {']:
         assert camera.split(method, 1)[1].lstrip().startswith('if (org.telegram.messenger.purple.PurpleRecordingDock.roundFinalizing(currentAccount, recordingGuid)) return;')
-    dock = (java_root / 'messenger/purple/PurpleRecordingDock.java').read_text()
+    strip = (java_root / 'ui/PurpleRecordingStripView.java').read_text()
+    assert strip.count('v -> open()') == 3 and strip.count('this::open') == 2
+    assert 'PurpleRecordingDock.open(generation);' in strip
+    assert 'setOnLongClickListener(v -> { PurpleRecordingDock.preview(generation); return true; });' in strip
+    hooks = (java_root / 'ui/PurpleChatHooks.java').read_text()
+    assert 'public void roundOpen() { roundRecording.open(); }' in hooks
+    assert 'public boolean roundDocked() { return roundRecording.docked(); }' in hooks
     chooser = dock.split('public static void chooseTarget(long generation) {', 1)[1]
     assert chooser.index('startActivity(openIntent());') < chooser.index('LaunchActivity.getLastFragment()')
     foreground = dock.split('public static void foreground() {', 1)[1].split('private static void paidSend', 1)[0]
@@ -124,6 +146,5 @@ public class VoicePreviewCases {
     assert 'roundErrorReason(currentAccount, recordingGuid)' in (java_root / 'ui/Components/InstantCameraView2.java').read_text()
     assert 'PurpleRecordingSnapshotHandoff.stop(now, key, reason, target,' in (java_root / 'messenger/purple/PurpleRecordingRegistry.java').read_text()
     print('RECORDING_INTEGRATION_PINS=16')
-    import runpy
     runpy.run_path(str(tests / 'retry_identity.py'))['run'](root, output / 'retry-identity')
     runpy.run_path(str(tests / 'ordinary_snapshot.py'))['run'](root, output / 'ordinary-snapshot')

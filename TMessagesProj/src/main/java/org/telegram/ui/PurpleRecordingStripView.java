@@ -46,17 +46,17 @@ public final class PurpleRecordingStripView extends LinearLayout {
         setOrientation(HORIZONTAL);
         setLayoutDirection(LAYOUT_DIRECTION_LTR);
         setGravity(Gravity.CENTER_VERTICAL);
-        setClickable(true);
+        setOnClickListener(v -> open());
         avatar = new BackupImageView(context);
         avatar.setRoundRadius(AndroidUtilities.dp(14));
         LayoutParams avatarBounds = new LayoutParams(AndroidUtilities.dp(28), AndroidUtilities.dp(28));
         avatarBounds.rightMargin = AndroidUtilities.dp(7);
         addView(avatar, avatarBounds);
-        avatar.setOnClickListener(v -> PurpleRecordingDock.open());
-        target = button(context, "", PurpleRecordingDock::open);
+        avatar.setOnClickListener(v -> open());
+        target = button(context, "", this::open);
         target.setEllipsize(TextUtils.TruncateAt.END);
         addView(target, new LayoutParams(0, -1, 1));
-        timer = button(context, "", PurpleRecordingDock::open);
+        timer = button(context, "", this::open);
         timer.setTextSize(13);
         timer.setTextDirection(TEXT_DIRECTION_LTR);
         addView(timer, new LayoutParams(AndroidUtilities.dp(56), -1));
@@ -74,7 +74,7 @@ public final class PurpleRecordingStripView extends LinearLayout {
                 }
             }
         };
-        waveform.setOnClickListener(v -> PurpleRecordingDock.open());
+        waveform.setOnClickListener(v -> open());
         addView(waveform, new LayoutParams(AndroidUtilities.dp(36), -1));
         pause = icon(context, () -> PurpleRecordingDock.pause(generation));
         pause.setImageDrawable(playPause);
@@ -91,6 +91,8 @@ public final class PurpleRecordingStripView extends LinearLayout {
         discard.setContentDescription(LocaleController.getString(R.string.DiscardVoiceMessageAction));
         updateLocaleLayout();
     }
+    private void open() { PurpleRecordingDock.open(generation); }
+
     private ImageView icon(Context context, Runnable action) {
         ImageView view = new ImageView(context);
         view.setScaleType(ImageView.ScaleType.CENTER);

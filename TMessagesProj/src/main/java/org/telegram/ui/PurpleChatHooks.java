@@ -82,6 +82,8 @@ final class PurpleChatHooks {
         public void roundStarted() { roundRecording.started(); }
         public void roundFinishing() { roundRecording.beginFinalization(); }
         public boolean roundVisible() { return !chat.isPaused(); }
+        public boolean roundDocked() { return roundRecording.docked(); }
+        public void roundOpen() { roundRecording.open(); }
         public void roundPause() { roundRecording.pause(); }
         public void roundPreview() { roundRecording.preview(); }
         public void roundPreviewReady(Object[] args) { roundRecording.ready(args); }
@@ -572,7 +574,6 @@ final class PurpleChatHooks {
 
     void onPause() {
         roundRecording.traceBackground();
-        roundRecording.beforeLeave();
         org.telegram.ui.Components.PurpleRoundBubble.pause(chat.instantCameraView);
         markdownCopy.cancel();
         screenTime.onPause();

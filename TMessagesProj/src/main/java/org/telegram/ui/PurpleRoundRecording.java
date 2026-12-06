@@ -51,6 +51,29 @@ final class PurpleRoundRecording {
     void traceBackground() { if (managed && target != null) PurpleMediaTrace.event(target.account, chat.getClassGuid(), PurpleMediaTrace.Step.CHAT_HIDDEN); }
     void traceForeground() { if (managed && target != null) PurpleMediaTrace.event(target.account, chat.getClassGuid(), PurpleMediaTrace.Step.CHAT_VISIBLE); }
     void pause() { if (chat.instantCameraView != null) chat.instantCameraView.togglePause(); }
+    boolean docked() {
+        return target != null && !chat.isFinished && PurpleRecordingDock.state.matches(chat.getCurrentAccount(), chat.getClassGuid())
+                && chat.instantCameraView != null
+                && chat.instantCameraView.getVisibility() == View.VISIBLE
+                && PurpleRoundBubble.small(chat.instantCameraView);
+    }
+    void open() {
+        final var layout = chat.getParentLayout();
+        if (layout == null || chat.isRemovingFromStack() || layout.isSwipeInProgress()
+                || layout.checkTransitionAnimation() || layout.isTransitionAnimationInProgress()) return;
+        final var stack = layout.getFragmentStack();
+        final int owner = stack.indexOf(chat);
+        if (owner < 0) return;
+        if (layout.getLastFragment() != chat) {
+            for (int i = stack.size() - 2; i > owner; i--) {
+                layout.removeFragmentFromStack(i);
+            }
+            layout.closeLastFragment(false, true);
+        }
+        if (layout.getLastFragment() == chat && !chat.isPaused() && docked()) {
+            PurpleRoundBubble.expand(chat.instantCameraView);
+        }
+    }
     void preview() {
         if (chat.instantCameraView == null || chat.isPaused()) return;
         PurpleRoundBubble.expand(chat.instantCameraView);

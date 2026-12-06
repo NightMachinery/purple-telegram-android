@@ -28,6 +28,8 @@ public final class PurpleRecordingDock {
         default void roundStarted() { }
         default void roundFinishing() { }
         default boolean roundVisible() { return false; }
+        default boolean roundDocked() { return false; }
+        default void roundOpen() { }
         default void roundPause() { }
         default void roundPreview() { }
         default void roundSend(boolean notify, int date, long stars) { }
@@ -449,14 +451,22 @@ public final class PurpleRecordingDock {
         if (state.round && state.matches(account, guid)) clear();
     }
 
-    public static void open() {
-        if (!state.active()) return;
-        if (state.round) { Host host = host(state.guid); if (host != null) host.roundPreview(); }
-        else ApplicationLoader.applicationContext.startActivity(openIntent());
+    public static void open(long generation) {
+        if (!state.active() || !state.docked || state.generation != generation) return;
+        if (!state.round) {
+            ApplicationLoader.applicationContext.startActivity(openIntent());
+            return;
+        }
+        if (state.finishing || UserConfig.getInstance(state.account).getClientUserId() != state.user) return;
+        Host owner = host(state.guid);
+        if (owner != null && owner.roundDocked()) owner.roundOpen();
     }
 
     public static boolean shown() {
-        return state.active() && state.docked && (!state.round || host(state.guid) != null && host(state.guid).roundVisible());
+        if (!state.active() || !state.docked) return false;
+        if (!state.round) return true;
+        Host owner = host(state.guid);
+        return owner != null && owner.roundDocked() && (owner.roundVisible() || state.paused);
     }
 
     public static boolean unavailable() {

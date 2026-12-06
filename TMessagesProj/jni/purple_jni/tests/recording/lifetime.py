@@ -63,7 +63,7 @@ final class PurpleChatHooks {
 ''' + re.search(r'org.telegram.messenger.purple.PurpleRecordingDock.watch\(chat.getClassGuid\(\), recordingHost\);', chat)[0] + '''
  }
  long[] recordingTarget(){return new long[]{0,9,0,0,1,0};}
- static class Round {void started(){}void beginFinalization(){}void pause(){}void preview(){}void ready(Object[] a){}void send(boolean n,int d,long s){}void discard(){}void abandon(){}void retarget(long d,MessageObject t){}}
+ static class Round {void started(){}void beginFinalization(){}boolean docked(){return false;}void open(){}void pause(){}void preview(){}void ready(Object[] a){}void send(boolean n,int d,long s){}void discard(){}void abandon(){}void retarget(long d,MessageObject t){}}
 }''')
     put('org/telegram/ui/ChatActivity.java', 'package org.telegram.ui;public class ChatActivity {public static final int MODE_SCHEDULED=1;public Panel chatActivityEnterView=new Panel();public int getChatMode(){return 0;}public int getClassGuid(){return 7;}public boolean isPaused(){return false;}public static class Panel{public void purpleReleaseRecordUi(){}}}')
     put('org/telegram/messenger/MessageObject.java', 'package org.telegram.messenger;public class MessageObject {}')

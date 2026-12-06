@@ -97,6 +97,14 @@ public final class BubbleRoutingCases {
             check(!PurpleRoundBubble.small(s.camera) && s.resized == 0 && s.camera.normalDispatches == 2, "ineligible dock delegates gate=" + gate);
             check(!PurpleRoundBubble.background(s.camera, event(MotionEvent.ACTION_DOWN, 100, 1500)), "background same eligibility gate=" + gate);
         }
+        Surface running = new Surface(false);
+        running.shrink();
+        View runningCamera = running.camera.getCameraContainer();
+        running.tap(runningCamera.getX() + runningCamera.getPivotX() * (1 - runningCamera.getScaleX()) + 20,
+                runningCamera.getY() + runningCamera.getPivotY() * (1 - runningCamera.getScaleY()) + 20);
+        check(!PurpleRoundBubble.small(running.camera) && running.resized == 2, "running bubble tap expands");
+        check(!running.camera.paused && running.camera.pauses == 0 && running.sends == 0 && running.deletes == 0,
+                "running bubble tap leaves the take untouched");
         s = new Surface(false);
         s.shrink();
         check(PurpleRoundBubble.small(s.camera) && s.resized == 1, "active background shrinks");
@@ -152,6 +160,8 @@ public final class BubbleRoutingCases {
         check(s.camera.getContext().prefs.corner == 0 && camera.getTranslationX() == movedX && camera.getTranslationY() == movedY, "cancel restores saved corner without persisting move");
         s.tap(x, y);
         check(!PurpleRoundBubble.small(s.camera) && camera.getScaleX() == 1, "paused small expands");
+        check(s.camera.paused && s.camera.pauses == 1 && s.sends == 1 && s.deletes == 1,
+                "paused bubble tap leaves the take untouched");
         check(s.camera.getButtonsLayout().getVisibility() == View.VISIBLE, "expand restores native camera buttons");
         s = new Surface(false);
         s.camera.dispatchTouchEvent(event(MotionEvent.ACTION_DOWN, 100, 1500));

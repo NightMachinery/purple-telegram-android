@@ -30,38 +30,37 @@ new recording. Intent extras alone do not distinguish PendingIntents, as the
 explains. The account identity is checked before an action can send. Hidden targets use the neutral Recording
 label under Work Mode. Screens without a context strip use the notification.
 
-F6 supplies the in-chat round bubble fallback. During active capture, tap outside
-the camera to shrink, drag it to a corner, tap it to expand, and use its camera and pause controls.
-The camera container is transformed in place; neither SurfaceTexture nor the
-encoder is detached or restarted. The corner is device-local. Layout and the
-visible window bounds keep the bubble above the keyboard. Leaving a chat pauses
-its round, including background and lock. Both round implementations share the
-base touch-dispatch seam. Native composer taps in the bottom inset pass through
-before the bubble can claim a gesture. Paused full-size previews and captures
-that the dock cannot shrink keep native routing. A native gesture stays native
-through move, up and cancel, including the small bubble's camera/pause controls.
-Small paused bubbles can still expand or drag to a saved corner. Expanded stock
-camera buttons also retain their entire native gesture, even outside the camera
-circle, so flipping does not shrink the recording. Closing a camera retires its
-small presentation and controls before the native close animation completes.
-A retained chat cannot expand a closed or hidden capture when it backgrounds,
-so reopening after docked discard does not restore the feature backdrop or input
-overlay. Fresh expanded opens restore the retained camera's native flip/flash
-bar independently of the retired small state, without replaying a resize or dim
-callback. Paused compact opens keep their compact controls. Other native dimming
-retains its own ownership.
+F6 supplies the in-chat round bubble. During active capture, tap outside the
+camera to shrink it, drag it to a corner, or tap the bubble to expand it. The
+camera container is transformed in place, keeping the same Camera2 session.
+The corner is device-local. Layout and the visible window bounds keep the
+bubble above the keyboard. Composer taps in the bottom inset pass through
+before the bubble can claim them. A native gesture stays native through move,
+up and cancel, including the small bubble's camera and pause controls. Small
+paused bubbles can still expand or drag to a saved corner. Expanded native
+camera buttons keep their entire gesture so flipping leaves the camera open.
+Closing the camera retires the small presentation and its controls before the
+native close animation ends. Reopening the same chat after a discard leaves
+that retired backdrop and overlay hidden. A fresh full-size take restores the
+native flip and flash bar.
 
-Shrinking releases the round's native recording panel for typing and shows a
-video row in the recording strip with avatar, title, timer, waveform and native
-Pause/Resume, Send and confirmed Discard icons. Long-press the timer for Preview. The round send context is frozen
-at start, including account, reply, topic, quote and send-as arguments. Text sent
-while it floats cannot change that context. Preview expands back into the native
-round preview; its existing duration cap and trimming remain in charge.
+Shrinking releases the recording panel for typing and shows a video row in
+the player strip. Tap the row, avatar, title, timer or waveform to expand the
+camera. When another screen is stacked over the recording chat, the row
+returns to that same chat fragment through the navigation stack and expands
+the camera there. The tap keeps an active take running and a paused take
+paused. The full-size paused preview shows the native Resume control.
+Long-press the timer for Preview, which explicitly pauses a running take.
+The strip keeps its Pause/Resume, Send and confirmed Discard controls. The
+round retains its original send arguments, including account, reply, topic,
+quote and send-as. Text sent while the camera floats uses the active compose
+field's own arguments.
 
-Rounds are kept within their owning chat. Before navigating away or backgrounding,
-the native panel is restored and the camera pauses. Round strip controls cannot
-resume a camera outside the owning visible chat. Cross-chat round capture remains
-unshipped until the separately authorized device spike passes.
+Leaving the chat, backgrounding and locking still pause Camera2. A paused
+round can appear in the strip while the recording chat remains in the
+navigation stack. Pause/Resume and Send use the owning visible chat. When
+navigation destroys the owning chat and camera, their existing teardown
+clears the dock and the Recording bin follows its normal recovery rules.
 
 A deleted user, left chat or unavailable topic changes Send to Send to another
 chat. Selection uses a same-account topic-aware sheet, leaving the old target
@@ -97,18 +96,15 @@ Recorder state, target checks and service logic stay in Purple classes.
 ## Validation
 
 The `recording-dock` host suite covers target retention, ownership, stale action
-rejection, repeated pause/send taps, paused legacy send transitions, recorded
-time, discard confirmation and bubble bounds. Run the complete canonical host
-suite list before acceptance. The same suite compiles the complete production
-`PurpleRoundBubble`, `InstantCameraViewBase`, settings and geometry with inert
-Android ports. It
-exercises both factory-selected camera adapters, native Send/Delete inset
-routing while active and paused, ineligible dock fallback, full native gesture
-ownership, intentional active shrinking, small controls, drag/corner persistence
-and cancellation. Native adapters retain their source bottom-inset rejection;
-legacy's remaining touch behavior, camera state and Android child dispatch/layout
-are modeled. This does not qualify real encoder, animation or platform event
-delivery. Application compilation and device qualification are separate.
+rejection, repeated pause/send taps, paused legacy voice send transitions,
+recorded time, discard confirmation and bubble bounds. Run the complete
+canonical host suite list before acceptance. The suite compiles the production
+bubble and Camera2 base touch dispatch against inert Android ports. It checks
+native composer gestures, small controls, drag/corner persistence, cancellation,
+and bubble taps during running and paused takes. The strip fixture checks that
+a tap leaves the recorder and frozen target untouched while expanding in place
+or returning to the exact retained chat. The real Android navigation stack,
+camera, encoder and animations need separate device validation.
 
 Only the player context strip displays a docked recorder. The separate live-location
 strip shares the upstream widget class but its Purple helper cannot publish a
@@ -205,7 +201,7 @@ initialization for direct and resumed sends. It covers stock backdrop cleanup,
 post-destruction completion, duplicate delivery and frozen voice context after
 trim. It also pins native cancel/destroy guards and foreground picker ordering.
 These fixtures do not qualify encoder timing, UI animation or microphone
-continuity on a device. Cross-chat round capture remains unshipped.
+continuity on a device.
 
 Paid confirmation closes the completed round backdrop immediately but defers
 stock compose cleanup until the approved media has an outgoing storage acknowledgment. Canceling that
