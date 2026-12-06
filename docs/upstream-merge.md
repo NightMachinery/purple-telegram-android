@@ -355,6 +355,7 @@ class with application context. Camera2 owns round recording, with Purple's
 local duration, original-file reservation and diagnostic callbacks. SQLite's
 amalgamation header moved under `prebuild/include`; Purple's archive bridge
 includes it there. The Gradle settings include upstream's pinned Media3 fork.
+Local Premium reads the ordinary folder limit from upstream's account config.
 
 The News membership mute controls and bot profile widget menu read the user's
 mute preference through `mutedWithoutPreset`. The unread-only banner uses

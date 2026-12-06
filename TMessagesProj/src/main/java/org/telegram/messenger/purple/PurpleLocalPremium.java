@@ -55,7 +55,8 @@ public final class PurpleLocalPremium {
     }
 
     public static void logFolderLocks(int currentAccount, MessagesController owner) {
-        if (owner.dialogFilters.size() - 1 > owner.dialogFiltersLimitDefault) {
+        final int limit = owner.config.dialogFiltersLimitDefault.get();
+        if (owner.dialogFilters.size() - 1 > limit) {
             int locked = 0;
             for (int i = 0; i < owner.dialogFilters.size(); i++) {
                 if (owner.dialogFilters.get(i).locked) {
@@ -63,7 +64,7 @@ public final class PurpleLocalPremium {
                 }
             }
             FileLog.d("Purple: " + (owner.dialogFilters.size() - 1) + " folders against a limit of "
-                    + owner.dialogFiltersLimitDefault + ", " + locked + " locked"
+                    + limit + ", " + locked + " locked"
                     + (on() ? " (local premium)." : "."));
         }
     }
