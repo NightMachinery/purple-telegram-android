@@ -85,8 +85,8 @@ public class MediaController {
  final org.telegram.messenger.purple.PurpleSleepTimerAudio purpleSleep=new org.telegram.messenger.purple.PurpleSleepTimerAudio(this);
  final org.telegram.messenger.purple.PurplePlaylistsPlayer purplePlaylists=new org.telegram.messenger.purple.PurplePlaylistsPlayer();
  public static final MediaController instance=new MediaController();public static MediaController getInstance(){return instance;}
- public MessageObject playingMessageObject;public ArrayList<MessageObject> playlist=new ArrayList<>(),shuffledPlaylist=new ArrayList<>(),voiceMessagesPlaylist;public SparseArray<MessageObject> voiceMessagesPlaylistMap;boolean voiceMessagesPlaylistUnread,playMusicAgain;int currentPlaylistNum,pipSwitchingState;Pip pipRoundVideoView;public boolean paused;public int restores,plays;SavedMusicPlaylistState savedMusicPlaylistState;
- static class Pip{void close(boolean v){}}
+ public MessageObject playingMessageObject;public ArrayList<MessageObject> playlist=new ArrayList<>(),shuffledPlaylist=new ArrayList<>(),voiceMessagesPlaylist;public SparseArray<MessageObject> voiceMessagesPlaylistMap;boolean voiceMessagesPlaylistUnread,playMusicAgain;int currentPlaylistNum,pipSwitchingState;public boolean paused;public int restores,plays;SavedMusicPlaylistState savedMusicPlaylistState;
+ void closeRoundPip(){}
  static class AudioPlayer{boolean playing=true;boolean isPlaying(){return playing;}}
  AudioPlayer audioPlayer;boolean downloadingCurrentMessage;
  '''+saved_state+music_state+'''
