@@ -1,5 +1,5 @@
 #include <jni.h>
-#include "sqlite/sqlite3.h"
+#include "prebuild/include/sqlite/sqlite3.h"
 #include "archive_files_util.h"
 #include <algorithm>
 #include <cstdint>

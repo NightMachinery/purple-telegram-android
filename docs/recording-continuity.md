@@ -138,7 +138,7 @@ Device checks, in risk order:
    switch off background recording. Check stock pause fallback and no silent audio.
 5. Exercise paid and scheduled sends, slow mode, deleted topics and logout. A
    failed check must never redirect a recording to another chat or identity.
-6. Both round recorders: shrink, scroll, drag/snap, keyboard, flip, pause/resume,
+6. Camera2 round recording: shrink, scroll, drag/snap, keyboard, flip, pause/resume,
    expand, 60-second cap and background. Check the video timestamps and F10 files.
 7. Repeat stale notification taps after send/discard/new recording and after a
    process restart. Check that the new recording is unaffected.
@@ -447,7 +447,7 @@ mixed titles, and repeated locale changes while active and inactive. They do not
 render Android views; the final combined tree still needs canonical checks, an
 APK and stock-versus-recording-strip screenshots in both locales.
 
-Focused contrast ports execute both adapters' actual new-design/provider branches
+Focused contrast ports execute Camera2's new-design/provider branches
 and FlashViews.ImageViewInvertable.setInvert with the complete production PIP
 controls. They cover local light/dark against the opposite global theme, V2's
 null-provider fallback, old-design defaults, pause/resume, live inversion and the

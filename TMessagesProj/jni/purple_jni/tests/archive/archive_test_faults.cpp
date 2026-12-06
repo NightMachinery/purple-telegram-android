@@ -1,5 +1,5 @@
 #include <jni.h>
-#include "sqlite/sqlite3.h"
+#include "prebuild/include/sqlite/sqlite3.h"
 #include <cstring>
 namespace {
 thread_local int fault = 0;

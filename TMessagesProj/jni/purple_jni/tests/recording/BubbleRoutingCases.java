@@ -3,7 +3,6 @@ import android.view.*;
 import android.widget.*;
 import org.telegram.messenger.purple.*;
 import org.telegram.ui.Components.*;
-import org.telegram.utils.settings.SharedSettings;
 
 public final class BubbleRoutingCases {
     private static int checks, failures;
@@ -24,9 +23,8 @@ public final class BubbleRoutingCases {
         final HostCamera camera;
         final View overlay;
         int sends, deletes, resized;
-        Surface(boolean v2, boolean paused) {
+        Surface(boolean paused) {
             dock();
-            SharedSettings.roundVideoCamera2Enabled.value = v2;
             camera = (HostCamera) InstantCameraViewBase.create(root.getContext(), null, null, true);
             camera.paused = paused;
             overlay = new View(root.getContext());
@@ -52,18 +50,18 @@ public final class BubbleRoutingCases {
         }
         void shrink() { tap(100, 1500); }
     }
-    private static void run(boolean v2) {
-        implementation = v2 ? "v2" : "legacy";
+    private static void run() {
+        implementation = "Camera2";
         for (boolean paused : new boolean[]{false, true}) {
             for (boolean send : new boolean[]{false, true}) {
-                Surface s = new Surface(v2, paused);
+                Surface s = new Surface(paused);
                 s.tap(send ? 1000 : 80, 2255);
                 check(send ? s.sends == 1 && s.deletes == 0 : s.deletes == 1 && s.sends == 0, "native composer click paused=" + paused);
                 check(!PurpleRoundBubble.small(s.camera) && s.resized == 0, "composer tap cannot shrink");
                 check(s.camera.normalDispatches == 1, "native down rejects bottom inset");
             }
         }
-        Surface expanded = new Surface(v2, false);
+        Surface expanded = new Surface(false);
         View stock = expanded.camera.getButtonsLayout();
         expanded.tap(stock.getX() + 20, stock.getY() + 20);
         check(expanded.camera.flips == 1, "expanded stock flip click reaches native listener");
@@ -73,23 +71,23 @@ public final class BubbleRoutingCases {
         expanded.camera.dispatchTouchEvent(event(MotionEvent.ACTION_UP, 100, 1500));
         check(!PurpleRoundBubble.small(expanded.camera) && expanded.resized == 0, "stock control owns stream outside button bounds");
         check(!PurpleRoundBubble.background(expanded.camera, event(MotionEvent.ACTION_DOWN, stock.getX() + 20, stock.getY() + 20)), "parent background hit respects native controls");
-        Surface s = new Surface(v2, true);
+        Surface s = new Surface(true);
         s.tap(100, 1500);
         check(!PurpleRoundBubble.small(s.camera) && s.resized == 0, "paused background stays native");
         check(s.camera.normalDispatches == 2, "paused background native stream");
-        s = new Surface(v2, true);
+        s = new Surface(true);
         s.camera.dispatchTouchEvent(event(MotionEvent.ACTION_DOWN, 100, 1500));
         s.camera.paused = false;
         s.camera.dispatchTouchEvent(event(MotionEvent.ACTION_MOVE, 110, 1510));
         s.camera.dispatchTouchEvent(event(MotionEvent.ACTION_UP, 110, 1510));
         check(s.camera.normalDispatches == 3 && s.resized == 0, "native gesture retained after resume");
-        s = new Surface(v2, false);
+        s = new Surface(false);
         s.camera.dispatchTouchEvent(event(MotionEvent.ACTION_DOWN, 1000, 2255));
         s.camera.dispatchTouchEvent(event(MotionEvent.ACTION_MOVE, 100, 1500));
         s.camera.dispatchTouchEvent(event(MotionEvent.ACTION_UP, 100, 1500));
         check(s.camera.normalDispatches == 3 && s.resized == 0, "inset native stream cannot be reclaimed");
         for (int gate = 0; gate < 5; gate++) {
-            s = new Surface(v2, false);
+            s = new Surface(false);
             if (gate == 0) PurpleRecordingDock.state.clear();
             if (gate == 1) PurpleRecordingDock.state.round = false;
             if (gate == 2) PurpleRecordingDock.state.finishing = true;
@@ -99,7 +97,7 @@ public final class BubbleRoutingCases {
             check(!PurpleRoundBubble.small(s.camera) && s.resized == 0 && s.camera.normalDispatches == 2, "ineligible dock delegates gate=" + gate);
             check(!PurpleRoundBubble.background(s.camera, event(MotionEvent.ACTION_DOWN, 100, 1500)), "background same eligibility gate=" + gate);
         }
-        s = new Surface(v2, false);
+        s = new Surface(false);
         s.shrink();
         check(PurpleRoundBubble.small(s.camera) && s.resized == 1, "active background shrinks");
         check(s.camera.normalDispatches == 0, "active background owned by bubble");
@@ -155,42 +153,42 @@ public final class BubbleRoutingCases {
         s.tap(x, y);
         check(!PurpleRoundBubble.small(s.camera) && camera.getScaleX() == 1, "paused small expands");
         check(s.camera.getButtonsLayout().getVisibility() == View.VISIBLE, "expand restores native camera buttons");
-        s = new Surface(v2, false);
+        s = new Surface(false);
         s.camera.dispatchTouchEvent(event(MotionEvent.ACTION_DOWN, 100, 1500));
         s.camera.dispatchTouchEvent(event(MotionEvent.ACTION_CANCEL, 100, 1500));
         check(!PurpleRoundBubble.small(s.camera), "cancel never shrinks");
         s.tap(1000, 2255);
         check(s.sends == 1, "new native gesture after cancel");
-        s = new Surface(v2, true);
+        s = new Surface(true);
         s.camera.dispatchTouchEvent(event(MotionEvent.ACTION_DOWN, 100, 1500));
         s.camera.dispatchTouchEvent(event(MotionEvent.ACTION_CANCEL, 100, 1500));
         s.camera.paused = false;
         s.shrink();
         check(s.camera.normalDispatches == 2 && PurpleRoundBubble.small(s.camera), "native cancel releases stream for next bubble gesture");
-        s = new Surface(v2, false);
+        s = new Surface(false);
         s.camera.dispatchTouchEvent(event(MotionEvent.ACTION_DOWN, 100, 1500));
         s.camera.paused = true;
         s.camera.dispatchTouchEvent(event(MotionEvent.ACTION_UP, 100, 1500));
         check(s.camera.normalDispatches == 0 && s.resized == 0, "eligibility rechecked before shrinking");
-        s = new Surface(v2, false);
+        s = new Surface(false);
         check(PurpleRoundBubble.background(s.camera, event(MotionEvent.ACTION_DOWN, 100, 1500)), "background active shrink");
         s.camera.paused = true;
         check(PurpleRoundBubble.background(s.camera, event(MotionEvent.ACTION_DOWN, 100, 1500)) && PurpleRoundBubble.small(s.camera), "existing small background remains usable paused");
-        s = new Surface(v2, true);
+        s = new Surface(true);
         check(!PurpleRoundBubble.background(s.camera, event(MotionEvent.ACTION_DOWN, 100, 1500)) && s.resized == 0, "paused background hook no-op");
-        s = new Surface(v2, false);
+        s = new Surface(false);
         check(!PurpleRoundBubble.background(s.camera, event(MotionEvent.ACTION_DOWN, 1000, 2255)) && s.resized == 0, "background hook respects native inset");
-        s = new Surface(v2, false);
+        s = new Surface(false);
         PurpleCore.settings = new int[]{1,1,0,1,172800,1,1,1,1,0,1800,1};
         s.tap(100, 1500);
         check(s.camera.normalDispatches == 2 && s.resized == 0, "floating disabled native dispatch");
         check(!PurpleRoundBubble.background(s.camera, event(MotionEvent.ACTION_DOWN, 100, 1500)), "floating disabled background");
     }
-    private static void bounds(boolean v2) {
-        implementation = v2 ? "v2 bounds" : "legacy bounds";
+    private static void bounds() {
+        implementation = "Camera2 bounds";
         for (int width : new int[]{240, 320, 1080}) for (int height : new int[]{400, 800, 2400})
                 for (int bottom : new int[]{0, 280}) for (int corner = 0; corner < 4; corner++) {
-            Surface s = new Surface(v2, false);
+            Surface s = new Surface(false);
             s.camera.width = width; s.camera.height = height; s.camera.paddingBottom = bottom;
             s.camera.getContext().prefs.corner = corner;
             PurpleRoundBubble.attach(s.camera, small -> {});
@@ -204,8 +202,8 @@ public final class BubbleRoutingCases {
         }
     }
 
-    private static void nativeFilter(boolean v2) {
-        Surface s = new Surface(v2, false);
+    private static void nativeFilter() {
+        Surface s = new Surface(false);
         ImageView nativeButton = (ImageView) ((ViewGroup) s.camera.getButtonsLayout()).getChildAt(0);
         android.graphics.ColorFilter filter = new android.graphics.ColorFilter();
         nativeButton.setColorFilter(filter);
@@ -220,10 +218,10 @@ public final class BubbleRoutingCases {
         check(controls.tint.get() == filter, "native tint remains live after pause");
     }
 
-    private static void terminal(boolean v2) {
-        implementation = v2 ? "v2 terminal" : "legacy terminal";
+    private static void terminal() {
+        implementation = "Camera2 terminal";
         dock();
-        NativeTerminal camera = v2 ? new TerminalInstantCameraView2(new Context()) : new TerminalInstantCameraView(new Context());
+        NativeTerminal camera = new TerminalInstantCameraView2(new Context());
         RetainedChat chat = new RetainedChat(camera);
         Runnable oldClose = null;
         for (int take = 0; take < 2; take++) {
@@ -258,10 +256,10 @@ public final class BubbleRoutingCases {
         }
     }
 
-    private static void secondTake(boolean v2, boolean background) {
-        implementation = (v2 ? "v2" : "legacy") + " retained take background=" + background;
+    private static void secondTake(boolean background) {
+        implementation = ("Camera2") + " retained take background=" + background;
         dock();
-        NativeTerminal camera = v2 ? new TerminalInstantCameraView2(new android.app.Activity()) : new TerminalInstantCameraView(new android.app.Activity());
+        NativeTerminal camera = new TerminalInstantCameraView2(new android.app.Activity());
         RetainedChat chat = new RetainedChat(camera);
         Runnable oldClose = null;
         for (int take = 0; take < 3; take++) {
@@ -346,9 +344,9 @@ public final class BubbleRoutingCases {
         navigation.dispatchTouchEvent(event(MotionEvent.ACTION_UP, endX, y));
     }
 
-    private static void navigation(boolean v2) {
-        implementation = v2 ? "v2 swipe back" : "legacy swipe back";
-        Surface s = new Surface(v2, false);
+    private static void navigation() {
+        implementation = "Camera2 swipe back";
+        Surface s = new Surface(false);
         s.shrink();
         SwipeBackParent nav = new SwipeBackParent(s.root.getContext());
         nav.addView(s.root);
@@ -365,22 +363,22 @@ public final class BubbleRoutingCases {
     }
 
     public static void main(String[] args) {
-        run(false); run(true);
-        int terminalStart = checks; terminal(false); terminal(true);
+        run();
+        int terminalStart = checks; terminal();
         System.out.println("ROUND_TERMINAL_CHECKS=" + (checks - terminalStart));
         System.out.println("ROUND_ROUTING_CHECKS=" + terminalStart);
         int before = checks;
-        bounds(false); bounds(true);
+        bounds();
         System.out.println("ROUND_CONTROLS_PLACEMENT_CHECKS=" + (checks - before));
         before = checks;
-        nativeFilter(false); nativeFilter(true);
+        nativeFilter();
         System.out.println("ROUND_CONTROLS_NATIVE_FILTER_CHECKS=" + (checks - before));
         before = checks;
-        secondTake(false, false); secondTake(true, false);
-        secondTake(false, true); secondTake(true, true);
+        secondTake(false);
+        secondTake(true);
         System.out.println("ROUND_SECOND_TAKE_CHECKS=" + (checks - before));
         before = checks;
-        navigation(false); navigation(true);
+        navigation();
         System.out.println("ROUND_NAVIGATION_HANDOFF_CHECKS=" + (checks - before));
         System.out.println(checks + " checks, " + failures + " failures");
         if (failures != 0) throw new AssertionError("round routing failures=" + failures);

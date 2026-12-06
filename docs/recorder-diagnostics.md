@@ -23,18 +23,11 @@ take/operation. This stays meaningful if a later app update exports older events
 the export header describes the currently installed build. No device or user
 identifier is accepted by the no-argument production source-build field.
 
-`capture_budget` records the captured backend and local cap in seconds. `stop_s` plus `stop_ms` records the captured native stop
-budget, including the legacy composer margin. A zero
-cap means unspecified (voice has no round cap; a V2 owner is created before its
-session config is attached). The V2 session subsequently records its exact
-configured cap. `started` is the native recording notification. Legacy budget
-resume/pause events are requests at the budget boundary, not hardware completion.
-Legacy `audio_record_start_returned` observes AudioRecord.startRecording's
-return, `resume_applied` observes the encoder thread clearing its pause flag,
-and `pause_preview_ready` observes the native preview callback after setup.
-These are distinct API/state boundaries, not physical microphone proof. The
-dock's guid-less pause/resume notifications are deliberately not logged as
-acknowledgements: resume can be posted before the encoder thread handles it.
+`capture_budget` records the backend and local cap. A zero cap means the trace
+is for voice, or that the Camera2 session has yet to attach its cap. The Camera2
+session records its configured cap after construction. `started` is the native
+recording notification. The dock's pause and resume requests may be posted
+before the session acknowledges the state change.
 
 `pause_request`, `resume_request`, `stop_request`, `discard_request`, and
 `discard_modal` describe requested actions. Continue or native dialog cancellation
@@ -43,24 +36,15 @@ emits `discard_cancel` only while the captured generation still owns that modal.
 are chat lifecycle events; `background/foreground` come from the existing app
 foreground callback and are distinct from moving between chats.
 
-Legacy `deadline` means its capture-owned monotonic budget expired. Audio/video
-input and output EOS events mean the native codec path observed those flags.
-`drain_returned outcome=ok` means both output EOS flags were observed when the
-final drain returned; `error` means one was absent. `muxer_complete` is emitted
-only after `finishMovie` returned successfully; `failure outcome=error` records
-an unsuccessful native codec/muxer path. Audio/video encoder release events mean
-those native API calls returned after stop, not that the physical driver is
-proven released.
+`deadline` means the session's recording timer expired.
 
-V2 `state_*` events report the session's actual state setter. STARTING, PAUSING,
+Camera2 `state_*` events report the session's actual state setter. STARTING, PAUSING,
 RESUMING and FINISHING are intermediate states, not completion. RECORDING,
 PREVIEWING and COMPLETED report the matching state acknowledgement. ERROR is a
 terminal error, never a playable-preview claim. `release_returned` means the
 camera controller release API returned, after which that trace is retired.
 A RELEASED state alone does not retire it before the pending release return. Camera flips distinguish request,
-configured-session callback and first-frame callback. Legacy
-`flip_frame_submitted` records its existing GL target-frame submission boundary,
-not a physical display observation. Failed camera creation emits failure.
+configured-session callback and first-frame callback.
 
 Retention `retain_request`, `retain_failed outcome=error`, and
 `retain_saved outcome=ok` distinguish attempts from a successful production
@@ -86,7 +70,7 @@ coverage without inspecting the relevant media under a separate permission.
 Logs contain no media bytes, file paths, user identifiers, raw exception text or
 credentials. Native callbacks establish their documented API boundary only.
 
-Host controls execute the production trace helper and EOS observer, exercise
+Host controls execute the production trace helper, exercise
 replacement/late callbacks and thread-local cleanup, and use the actual release
 log exporter to check ordered typed events, privacy, rotation and clearing.
 Android rendering, TalkBack, hardware and OS-crash survival remain device checks.

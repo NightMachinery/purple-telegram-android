@@ -1,7 +1,9 @@
 package org.telegram.messenger.purple;
 
+import android.app.Activity;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.view.MotionEvent;
 import android.view.ViewConfiguration;
 
 import org.telegram.messenger.DialogObject;
@@ -12,7 +14,7 @@ import org.telegram.ui.ChatActivity;
 import org.telegram.ui.LaunchActivity;
 
 /**
- * The floating round video (PipRoundVideoView): double tap restarts, long
+ * The floating round video (FloatingHost): double tap restarts, long
  * press opens the message.
  *
  * A single tap keeps upstream's pause or resume, and dragging is untouched. A
@@ -33,11 +35,8 @@ import org.telegram.ui.LaunchActivity;
  * channel's admin log ({@code eventId != 0}) has no message to open, so its
  * long press stays upstream's toggle.
  *
- * The hook is one line in the {@code ACTION_UP} branch of the PiP's
- * {@code onTouchEvent}, right after it reads the playing message: when this
- * returns true it clears that local, so upstream's toggle below is skipped
- * while the drag state reset and the snap to the screen edge after it still
- * run. An early return there would skip those. See docs/media-design.md, F1.
+ * FloatingHost calls this before the round's tap toggle. The host still
+ * finishes its drag cleanup and snaps the window to the screen edge.
  */
 public final class PurpleRoundPip {
 
@@ -47,6 +46,14 @@ public final class PurpleRoundPip {
     private static final PurpleDoubleTap TAPS = new PurpleDoubleTap();
 
     private PurpleRoundPip() {
+    }
+
+    public static int windowSize(Activity activity, int padding) {
+        return PurpleRoundPipSize.forDisplay(activity, PurpleCore.floatingRoundSizeMobilePercent()).diameter + 2 * padding;
+    }
+
+    public static boolean onTap(MotionEvent event) {
+        return onTap(MediaController.getInstance().getPlayingMessageObject(), event.getEventTime() - event.getDownTime());
     }
 
     /**

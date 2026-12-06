@@ -12,133 +12,18 @@ not change the shared core settings schema. UniversalFragment UItem buttons,
 AlertDialog item choosers and the stock Minutes plural supply settings UI. New
 explanatory text lives in purple_strings.xml.
 
-Legacy captures account, recording guid and the selected limit in each native
-recorder. A recorder-handler deadline and codec admission use a cumulative active
-budget, excluding paused time. Neither depends on composer, ring or dock draws.
-The existing half-second stop margin applies in expanded, docked and pending
-discard-confirmation states. Video PTS at or beyond that boundary are rejected;
-PCM is restricted to complete mono16 samples before it, including cumulative
-resume offsets, and empty EOS timestamps cannot exceed it. Encoder padding and
-video-frame duration remain codec-dependent. The500ms reserve accommodates the
-nominal30fps frame and1024-sample AAC packet; host tests prove input admission,
-not measured Android output duration or instant camera/microphone release.
+Telegram 13.4.4 uses Camera2 for round recording. `InstantCameraView2` passes
+its account's selected limit to `RoundVideoSession` when opening a take. The
+session owns the immutable duration cap, deadline, preview and resume admission.
+The progress ring reads the session's maximum. The composer captures the same
+limit and keeps its half-second stop margin. Native encoders stream to disk and
+remuxing uses a bounded 2 MiB sample buffer. Longer takes use more disk space and
+processing time with the same capture codec and resolution.
 
-The native deadline posts exactly one generation-fenced call to the existing
-local-preview stop. While that UI callback is delayed, admission remains closed
-for over-budget input. Cancellation or another recorder cannot be replaced by
-the old callback. Pause removes its deadline, resume uses only remaining active
-time, and stop/start failure retires it. No cap callback sends a message or
-changes the captured destination. Existing native stop/drain, file ownership and
-original retention paths remain in charge of finalization. The legacy progress
-ring and composer timer use the captured limit as before; the composer keeps its
-half-second margin as a compatible early stop. V2 retains its existing immutable
-RoundVideoSession limit and independent session deadline, trim/resume admission
-and finalization. This correction does not change that backend.
-
-Native encoders stream to disk rather than retaining a take in Java memory.
-V2 remuxing uses its existing bounded2MiB sample buffer. Increasing local length
-increases disk usage and processing time; it changes no capture codec, source
-resolution or global camera policy. Hardware startup, real audio/video duration
-and release still require a device pass.
-
-The original38 preference/timer/ring/drain/V2 checks remain. A separate host
-regression compiles complete legacy start, prepare, audio/video admission,
-pause/resume, stop, send and cancel methods, plus actual dock float/discard,
-composer-release and strip confirmation callbacks. Exact-parent controls fail
-independently for deadline, video and PCM admission with a correct one-minute
-preference, compact mode, a pending discard dialog and zero composer draws.
-Corrected checks cover1/3/5 minutes, delayed UI completion, confirmation choices,
-pause/resume, changed preferences and stale recorder callbacks. Clock, handler,
-window, audio, codec, GL, muxer and file-ownership behavior remain inert ports;
-player setup models its native EGL release. These checks preserve original bytes
-and journal registration, but the real store/retention suite remains the source
-of durability evidence. No device duration, hardware-release latency or sample
-continuity is inferred from these host checks.
-
-The EOS regression additionally executes the complete native drain and actual
-AudioRecord producer body through queued EncoderHandler dispatch. Its stateful
-codec port consumes each output once, retains EOS flags and delays output or
-input availability. Exact44ed parent controls detect waiting after consumed EOS
-and missing terminal audio with no first video or PCM. PurpleLegacyCodecEos
-retains input/output completion across every drain, resets only codec-generation
-state on prepare, and remembers successful video writes across resumed segments.
-Final drain submits a single zero-byte audio EOS if the producer could not align
-any PCM. It continues through delayed format/sample output until EOS, including
-when an earlier nonterminal drain already consumed audio EOS. A playable local
-preview additionally requires successful muxer finalization. Both native finish
-branches acknowledge success; the background branch keeps its completion latch
-even if the encoder waiter is interrupted. Successful sample writes returning0
-remain successful. A genuinely empty take follows the existing too-short path.
-The codec, hardware, muxer and file ports remain synthetic; these checks do not
-measure Android codec progress, encoded duration or physical hardware release.
-The original171 admission assertions and all previous suite floors remain.
-
-A nonempty failed local preview first reserves its registered legacy session
-and writer. The registry worker syncs recovery ownership, flushes the journal,
-and uses the existing failed-recording store policy to retain the writer in the
-bin, irrespective of keep-discarded. Only a durable acknowledgement permits the
-captured recorder to emit its terminal UI event and retire. The acknowledgement
-is fenced by recorder identity, captured account/guid and writer path; it cannot
-end a replacement session. A superseding start or late cancel cannot drop the
-reserved entry before settlement. If persistence fails, codecs are already
-released but the native UI owner stays latched; the original manifest/journal
-and held ownership remain available for recovery instead of reporting success.
-Failed reservations also live in a separate writer-identity claim map until
-settlement, independently of the active session. A failed copy or manifest save
-schedules a worker retry against that same claim; Cancel, end and replacement
-cannot remove it. Native Cancel still releases its UI file reference and emits
-its ordinary stop event, but unlink of a reserved writer is fenced until the
-owned bin copy and settlement succeed. The camera File deletion override and
-encoder cleanup share that fence. A failed SD writer stays at its registered
-temporary pathname instead of being relocated, and a later SD take gets a fresh
-temporary name rather than reusing the reserved source. Successful settlement
-retires the claim and restores ordinary source deletion. Retries retain media
-locally and never send a message.
-
-A process loss before the worker syncs recovery intent retains only the prior
-manifest guarantee; this does not introduce a new crash transaction/schema.
-After synced intent, a failed copy followed by native Cancel keeps the named
-writer and journal discoverable at restart even while the bin destination is
-unavailable. The host regression executes actual Cancel, reason6 registry
-session discard and Store reconstruction before any successful retry for both
-indexed and unfinished media, then restores storage and verifies one settlement
-after replacement without touching its writer. Its SD case checks native failed
-finalization and protected temporary-name selection. Camera, codec, repair and
-Android filesystem behavior remain ports or device qualification requirements.
-
-The finalization regression composes complete native stop/drain/producer and
-registry dispatch with real Sessions, Store, Files and synced Manifest classes.
-It reconstructs the store for a finished prefix and unfinished failed outputs,
-with keep-discarded off, and verifies journal ownership and captured target.
-Its throwing muxer covers synchronous and background finish, including the latch
-under interruption; further cases cover failed bin persistence/retry, stale
-account/generation, successful pause/resume and truly empty output. Exact7290
-parent controls lose the reconstructed owner or advertise a failed preview.
-MP4 boxes, journal bytes, codec/hardware and the repair result remain ports;
-these are persistence/protocol checks, not Android output or repair-codec proof.
-All121 EOS and171 admission assertions and previous suite floors remain.
-
-Legacy audio can arrive before the first camera frame. Startup aligns those
-buffers oldest first against the video clock, then uses the first eligible PCM
-buffer as the audio timestamp origin. This prevents older queued audio from
-creating a negative presentation time and ending a recording prematurely.
-The native cap fixture begins with two queued audio buffers before the first
-video frame and checks timestamp alignment, PCM continuity and the absence of
-an early end-of-stream signal.
-
-The upstream InstantCameraView seams capture one PurpleLegacyRoundBudget per
-VideoRecorder, arm it when audio capture starts, pause/retire it with native
-transitions, and guard video and PCM codec input. A small private callback must
-access recorder identity and the existing private send(3) path; PCM admission
-must set the native EOS/drain flags. Those two seams stay beside the native
-state they control. Duration policy and scheduling live in Purple's helper.
-Codec EOS submission/release acknowledgements and the preview guard also stay
-beside native codec and muxer operations; their persistent state lives in
-PurpleLegacyCodecEos rather than changing the native queue or muxer design.
-The terminal failure handoff uses PurpleRecordingRegistry/Sessions and the
-existing failed-store policy; no native file deletion or send route is added.
-
-
+Host fixtures cover preference isolation, the composer stop boundary, Camera2
+resume eligibility and original-file retention. Device checks cover camera and
+audio startup, capture past one minute, the playable preview, and recovery of
+its file through the Recording bin.
 
 For recordings longer than one minute, normal Send prepares circle parts by
 default and opens a single review with the part count and retained-original
@@ -147,12 +32,9 @@ ordinary full-length video instead and returns to review. Neither path sends
 until the final review and any stock paid-message confirmation are approved.
 The Recording bin marks these entries as long local recordings and offers the
 same default. The retained file's measured duration decides whether the long-output review is
-needed. An estimate alone never defines a selection. A genuine legacy preview
-selection is validated in microseconds against measured source bounds and limits
-both outgoing formats to that selected range. Invalid ranges are refused without
-widening them. The full unedited original stays separate from selected outputs.
-V2 physically materializes its selection before delivery and resets offsets, so
-that resulting file is not trimmed a second time.
+needed. An estimate alone never defines a selection. Camera2 materializes the
+selected preview range and clears its offsets. Purple retains the full original
+separately before it prepares send outputs.
 
 Circle preparation balances consecutive source intervals with a 59.5-second
 planning ceiling, avoiding a tiny final tail. All parts are prepared and checked
@@ -166,7 +48,7 @@ The owned audio input emits exactly the selected-range sample budget. If the
 selected source audio ends early, it preserves every decoded sample and fills
 only the uncovered tail after an observed clean codec EOS. A decoder stop
 without EOS, codec failure, timeout or cancellation cannot become silence.
-Release and codec retry reset both the budget and EOS observation. Validation
+Validation
 and trim bounds remain unchanged. The caught missing-output-duration diagnostic
 in native AudioDecoder falls back to extractor duration; it alone is not a
 conversion failure.
@@ -201,7 +83,7 @@ playable synthetic outputs; it does not execute Android MediaCodec, UI rendering
 physical capture or real message sending, and does not establish sample-perfect
 continuity on a device. Production delivery and preview tests cover captured
 identity, delayed lookup, queue acknowledgement and original retention. Device
-qualification must check both recorder adapters, boundary audio and video,
+qualification checks Camera2, boundary audio and video,
 cancellation, storage pressure, partial sends and the stock AlertDialog review
 beside a stock confirmation in light, dark, long text and RTL layouts.
 

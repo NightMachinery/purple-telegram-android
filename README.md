@@ -89,7 +89,7 @@ at the top of `didClickedImage` (the round's circle) and one at the top of
 kind of tap, so a tap that the first hands on to the second is counted once.
 
 **The floating round.** A round video message that leaves the chat keeps
-playing in Telegram's floating round (`PipRoundVideoView`), over the chat list,
+playing in Telegram's floating round (`RoundVideoPip` and `FloatingHost`), over the chat list,
 other chats and Settings. A single tap on it still pauses or resumes, and
 dragging it still moves or dismisses it. A double tap restarts it from 0:00,
 like a double tap on the round in the chat and a double click on the Desktop
@@ -120,7 +120,7 @@ floats it only if the list is measured again after the jump's scroll animation)
 and is on the device checklist.
 This is the one hook that widens an existing upstream line instead of adding
 one: `ChatActivity.updateTextureViewPosition`'s condition
-`checkTextureViewPosition || PipRoundVideoView.getInstance() != null` gains
+`checkTextureViewPosition || MediaController.getInstance().isPiPShown()` gains
 `|| purple.roundLeavesToPip(messageObject, needScroll)`. The PiP-or-scroll
 choice is a single if/else-if, so there is no place for an early return that
 would not change the branch around it.
@@ -328,22 +328,15 @@ library links avcodec. The result is rebuilt through upstream's own
 `finishMovie`), so it has the layout upstream sends; the H.264 profile and
 level for the avcC box are read from the recorded SPS. A partial result is
 marked "Partly recovered"; a round with no config header (no journal) is kept
-raw. Rounds are sent from the bin as `InstantCameraView` sends them: a
+raw. Rounds are sent from the bin through the standard round-video send path: a
 `VideoEditedInfo` with `roundVideo` and no trim, through
 `SendMessagesHelper.prepareSendingVideo`.
 
 The registry handles rounds like voice, except that the file comes from the
-journal's registration instead of a directory listing: legacy registers just
-before `recordStarted`, V2 once per output generation, and the newest
-generation is the recording's file (an older generation's journal is
-dropped, because upstream finishes that file). Both recorders register before
-their `recordStarted`, so a registration waits until the `recordStarted` that
-names its session and never goes to a paused or finished one. A cancel copies
-the file at once, on the thread that posts it, because V2's `erase` empties
-the file before deleting it; a send keeps the entry in `sending` until the
-file has its index. The round recorders' stop
-reasons are 0 or 6 cancel, 2 pause into preview (the journal is flushed), 4
-too short and 5 send.
+journal's registration instead of a directory listing. The Camera2 recorder
+registers once per output generation. The registry tracks the newest file and
+flushes its journal on preview. Cancel snapshots the file before native erase.
+Send keeps the entry in `sending` until the file has its index.
 
 Checked against the source: `MP4Builder` writes a split `mdat`'s 16-byte
 header in place before that box's first sample (`writeSampleData`,
@@ -360,10 +353,8 @@ Upstream files it touches, and why:
   that was not registered (video conversions, the camera screen, stories).
   `MP4Builder` keeps the sample table only in memory, and these two methods
   are where every sample's offset and time pass.
-- `InstantCameraView` (`VideoRecorder`, after `movie.setCacheFile`) and
-  `RoundVideoMp4Writer` (`initializeIfReady`, after `movie.setCacheFile`):
-  one registration line each, with the split flag and whether that recorder's
-  `MP4Builder` syncs.
+- `RoundVideoMp4Writer` registers each Camera2 output after `movie.setCacheFile`,
+  passing the writer's split and sync flags.
 
 The recording host suite pins these hooks, runs the journal from real
 `Mp4Movie` calls and reads it back with purple-core, and recovers rounds

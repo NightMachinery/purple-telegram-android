@@ -1,5 +1,11 @@
 <!-- Owner answers to the six open questions (3 Nov): all Option A. 1 discarded recordings go to the bin as "Discarded" items (keep_discarded_p, default on); 2 journal Off still writes the codec config header once; 3 F11 logs relative pc for the app's own libraries plus build id once per crash; 4 Desktop recordings encrypted at rest (AES-CTR from the local key); 5 Android screens without the strip rely on the notification; 6 ParseDuration gains a d suffix. Earlier answers: the dock is a bar on both clients plus a camera bubble for rounds; the journal interval is configurable (Off, 1, 2, 5 s; default 1 s) and repair after the fact also exists. -->
 
+This design records the two recorder backends present when the feature was
+proposed. Telegram 13.4.4 ships the Camera2 path. Follow the current
+[recording continuity checklist](recording-continuity.md) and
+[long-recording checks](long-round-recording.md) for verification.
+
+
 # Media recording design (F6-F11)
 
 Design pass, 3 Nov 2026. Design only: nothing was built, run or sent. It continues `docs/media-design.md` (F1-F5),
@@ -441,7 +447,7 @@ Spike steps (about 1.5 agent-days, on a device):
 2. Create a bubble window like `PipRoundVideoView`'s, with a `TextureView` that calls `setSurfaceTexture` on the
    adopted texture.
 3. Open another chat on top and record 30 s. Pass if the preview keeps moving, the file has no gap (frame
-   timestamps continuous) and audio continues. Repeat with both recorders and with a camera flip in the bubble.
+   timestamps continuous) and audio continues. Repeat with a Camera2 flip in the bubble.
 4. Go back (destroying the original `ChatActivity`) and check the remaining blockers: the `InstantCameraView`'s
    `Delegate` is that `ChatActivity` (send would run on a finished fragment), the upload-while-recording observer is
    removed on detach (`:577-580`; the send then uploads the whole file, which is correct but slower), and V2's

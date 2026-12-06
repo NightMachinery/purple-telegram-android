@@ -1,5 +1,5 @@
 #pragma once
-#include "sqlite/sqlite3.h"
+#include "prebuild/include/sqlite/sqlite3.h"
 extern "C" int PurpleArchiveTestPrepare(sqlite3 *, const char *, int, sqlite3_stmt **, const char **);
 extern "C" int PurpleArchiveTestBind(sqlite3_stmt *, int, sqlite3_int64);
 extern "C" int PurpleArchiveTestStep(sqlite3_stmt *);

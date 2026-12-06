@@ -13,7 +13,7 @@ that measure how far Purple's edits reach into upstream files.
   submodule) are not upstream files.
 - **Upstream base**: the upstream commit Purple last merged, recorded in
   `purple/UPSTREAM_BASE`. The `upstream` remote points to the official Telegram
-  Android repository. The recorded base is `21f7d109d` for 13.2.2 (7303).
+  Android repository. The recorded base is `7606ec2c4` for 13.4.4 (7407).
 - **Ratchet**: `docs/upstream-hooks.baseline`, the recorded size of every
   Purple edit to an upstream file. The check refuses to let an edit grow
   without the file being regenerated in the same commit. A change that
@@ -342,6 +342,26 @@ rather than inventing an account.
 9. Build, and diff `purple/apk-facts.sh` against the build before the merge.
    Expect upstream's own changes, and check that the package id, the AppName
    values and the Purple libraries in `lib/` are unchanged.
+
+## Telegram 13.4.4
+
+Upstream's `RoundVideoPip` uses `FloatingHost` for playback. The host delegates
+round sizing and tap handling to `PurpleRoundPip`. `ChatActivity` uses the
+current PiP visibility predicate when deciding whether to scroll. The shared
+playback toggle reports explicit intent before controlling the viewer.
+
+The persistent stock music media session uses Purple's event-recording session
+class with application context. Camera2 owns round recording, with Purple's
+local duration, original-file reservation and diagnostic callbacks. SQLite's
+amalgamation header moved under `prebuild/include`; Purple's archive bridge
+includes it there. The Gradle settings include upstream's pinned Media3 fork.
+
+The News membership mute controls and bot profile widget menu read the user's
+mute preference through `mutedWithoutPreset`. The unread-only banner uses
+Work Mode's visible folders and the All chats unread projection goes through
+the existing main-list visibility hook. The default-folder lookup serves the
+visible All chats tab. Folder transitions keep the resolved slot and check the
+transition stamp around the banner refresh.
 
 ## Telegram 13.2.2
 
@@ -811,14 +831,12 @@ PurpleArchiveAcquiredSource path and adds no upstream download hook.
 
 ### Longer local round recording
 
-InstantCameraView delegates the new-take limit to PurpleRoundLimits, retaining
-that value for progress and its encoder's audio drain. ChatActivityEnterView
-snapshots the same account preference for the composer timer and delegates its
-stop margin. InstantCameraView2 supplies the existing builder's maximum duration
-and uses the resulting StateInfo maximum for progress. Native trim/resume and
-encoder bodies stay in place. Check default short takes and local1/3/5minute
-boundaries on both adapters after upstream merges. Read
-[long-round-recording.md](long-round-recording.md) for policy and test limits.
+`InstantCameraView2` supplies the account's limit to the session builder and
+uses its `StateInfo` maximum for progress. `ChatActivityEnterView` captures the
+same preference for the composer timer and delegates the stop margin.
+`InstantCameraViewBase` retains the recording-bubble touch hook. Test Camera2
+capture, preview, discard and original recovery after upstream merges. See
+[long-round-recording.md](long-round-recording.md).
 
 MediaCodecVideoConvertor has an optional owned audio input plus its explicit
 microsecond duration for long-circle re-encoding. Its three selection hooks keep
@@ -843,19 +861,15 @@ its existing policy. Failed initial reservation must stop active remux/completio
 the full writer to error cleanup; a committed reservation with failed copy may
 continue because its source remains restart-discoverable. Preserve both this
 admission distinction and early error order after merges.
-V2 still materializes selected preview ranges and resets offsets; legacy sends
-selection offsets in microseconds without materializing them.
+Camera2 materializes selected preview ranges and clears their offsets.
 
 The long-round converter audio hook also handles an explicitly supplied silence
 input when native Camera2 mute has removed the source audio track. Ordinary
 callers retain the native track-selection policy. See [long-round-recording.md](long-round-recording.md).
 
-Recorder diagnostics add thin calls in `InstantCameraView` at the existing flip,
-encoder-drain and encoder-release boundaries. Its existing Purple budget/EOS
-helpers own correlation and typed observations. `RoundVideoSession` delegates
-state, deadline, camera-switch and release observations to the captured Purple
-original owner. These hooks preserve native recording decisions and carry no
-raw exception text or paths. See `recorder-diagnostics.md` for proof limits.
+`RoundVideoSession` delegates state, deadline, camera-switch and release
+observations to the captured Purple original owner. See
+[recorder-diagnostics.md](recorder-diagnostics.md) for proof limits.
 
 LaunchActivity.onPause retires automatic-sync backstop delivery through one Purple
 call after the existing background flag. Account identity invalidation retires

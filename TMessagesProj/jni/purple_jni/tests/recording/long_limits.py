@@ -3,18 +3,14 @@ import os,pathlib,subprocess,runpy,re
 method=runpy.run_path(str(pathlib.Path(__file__).with_name('bubble_routing.py')))['method']
 
 
-def run(root, output, baseline=False):
+def run(root, output):
     output.mkdir(parents=True,exist_ok=False)
     java=root/'TMessagesProj/src/main/java/org/telegram'
-    def source(path):
-        if baseline:return subprocess.check_output(['git','show','a38cb4249f6d8152e9ecf729ccd8812c2bbeb6cc:TMessagesProj/src/main/java/org/telegram/'+path],cwd=root,text=True)
-        return (java/path).read_text()
-    legacy=source('ui/Components/InstantCameraView.java')
-    composer=source('ui/Components/ChatActivityEnterView.java')
+    composer=(java/'ui/Components/ChatActivityEnterView.java').read_text()
+    camera=(java/'ui/Components/InstantCameraView2.java').read_text()
     native=(java/'utils/recorder/round/RoundVideoSession.java').read_text()
     timer=re.search(r'if \(t >= (.*?) && !stoppedInternal\)',composer).group(1)
-    progress=re.search(r'progress = Math.min\(1f, recordedTime / (.*?)\);',legacy).group(1)
-    stop=re.search(r'if \(!running && (\(input.offset\[a\].*?)\) \{',legacy).group(1)
+    assert '.setMaximumDurationMs(org.telegram.messenger.purple.PurpleRoundLimits.maximumDurationMs(currentAccount))' in camera
     def put(path,text):
         p=output/path;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(text)
     put('org/telegram/messenger/purple/PurpleRoundLimits.java',(java/'messenger/purple/PurpleRoundLimits.java').read_text())
@@ -32,10 +28,6 @@ def run(root, output, baseline=False):
       void requireMainThread(){}
       """+method(native,'    public long getRecordedDurationMs() {\n        requireMainThread();')+method(native,'        public boolean canResumeRecording()')+"""
       static boolean timer(long t,long purpleRoundLimitMs,boolean stoppedInternal){return t >= """+timer+""" && !stoppedInternal;}
-      static float ring(long recordedTime,long purpleRoundLimitMs){return Math.min(1f,recordedTime / """+progress+""");}
-      static class Input{long[] offset={0};}static Input input=new Input();static int a;static boolean running;
-      static long videoLast=Long.MAX_VALUE,desyncTime;
-      static boolean audio(long totalTime,long purpleAudioLimitUs){return !running && """+stop+""";}
       static int checks;static void check(boolean b,String s){checks++;if(!b)throw new AssertionError(s);}
       public static void main(String[] args){
        check(PurpleRoundLimits.minutes(0)==1&&PurpleRoundLimits.maximumDurationMs(0)==60000,"unchanged one-minute default");
@@ -43,9 +35,7 @@ def run(root, output, baseline=False):
         PurpleRoundLimits.setMinutes(0,m);long cap=PurpleRoundLimits.maximumDurationMs(0);
         check(cap==m*60000L,"chosen local duration");check(PurpleRoundLimits.minutes(1)==1,"account isolation");
         check(!timer(cap-501,cap,false)&&timer(cap-500,cap,false)&&!timer(cap,cap,true),"actual composer cutoff and once-only guard");
-        check(ring(cap/2,cap)==.5f&&ring(cap+100,cap)==1f,"actual legacy ring uses selected limit");
-        check(!audio(cap*1000-1,cap*1000)&&audio(cap*1000,cap*1000),"actual legacy audio drain selected bound");
-        if(m>1){check(!timer(60000,cap,false),"prior sixty-second composer cutoff removed");check(!audio(61000000,cap*1000),"audio beyond sixty seconds preserved");}
+        if(m>1){check(!timer(60000,cap,false),"composer keeps recording beyond sixty seconds");}
         LimitsCases nativeSession=new LimitsCases();nativeSession.maximumDurationMs=cap;nativeSession.recordedDurationMs=cap-1000;
         SystemClock.now=5000;nativeSession.recordingStartedAtRealtimeMs=1000;
         check(nativeSession.getRecordedDurationMs()==cap,"native duration clamps at configured bound");

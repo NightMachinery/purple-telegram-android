@@ -36,7 +36,7 @@ purple = [java / 'messenger/purple' / name for name in [
     'PurpleRoundJournal.java', 'PurpleRoundRecovery.java', 'PurpleRecordingSessions.java', 'PurpleRecordingSnapshotHandoff.java']]
 upstream = [java / 'messenger/video' / name for name in ['Mp4Movie.java', 'MP4Builder.java', 'Track.java']]
 hooked = {name: java / name for name in [
-    'messenger/video/Mp4Movie.java', 'ui/Components/InstantCameraView.java',
+    'messenger/video/Mp4Movie.java',
     'utils/recorder/round/RoundVideoMp4Writer.java']}
 hashes = {Path(item['path']): item['sha256'] for item in receipt['sources']}
 for path in purple + upstream + list(hooked.values()):
@@ -48,8 +48,6 @@ PINS = [
      '        org.telegram.messenger.purple.PurpleRoundJournal.onSample(this, trackIndex, offset, bufferInfo);\n'),
     ('messenger/video/Mp4Movie.java', '    public int addTrack(MediaFormat mediaFormat, boolean isAudio) {\n',
      '        org.telegram.messenger.purple.PurpleRoundJournal.onTrack(this, tracks.size(), mediaFormat, isAudio);\n'),
-    ('ui/Components/InstantCameraView.java', '                    movie.setCacheFile(fileToWrite);\n',
-     '                    org.telegram.messenger.purple.PurpleRoundJournal.register(movie, isSecretChat, SharedConfig.deviceIsHigh());\n'),
     ('utils/recorder/round/RoundVideoMp4Writer.java', '        movie.setCacheFile(file);\n',
      '        org.telegram.messenger.purple.PurpleRoundJournal.register(movie, true, true);\n'),
 ]
@@ -83,9 +81,8 @@ for name, signature, hook in PINS:
 text = hooked['messenger/video/Mp4Movie.java'].read_text(encoding='utf-8')
 assert text.count('org.telegram.messenger.purple.') == 2, 'Mp4Movie: two journal calls'
 pinned += 1
-for name in ['ui/Components/InstantCameraView.java', 'utils/recorder/round/RoundVideoMp4Writer.java']:
-    assert hooked[name].read_text(encoding='utf-8').count('PurpleRoundJournal.') == 1, name + ': one registration'
-    pinned += 1
+assert hooked['utils/recorder/round/RoundVideoMp4Writer.java'].read_text(encoding='utf-8').count('PurpleRoundJournal.') == 1
+pinned += 1
 (args.output / 'pins.log').write_text('RECORDING_HOOK_PINS=%d\n' % pinned)
 
 # The AAC measure shim and the round recovery bridge are compiled into

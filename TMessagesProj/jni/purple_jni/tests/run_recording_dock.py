@@ -36,7 +36,6 @@ pins = [
     ('ui/Components/FragmentContextView.java', '&& !purple.docked()'),
     ('ui/Components/FragmentContextView.java', 'if (purple.showRecording()) return;'),
     ('ui/Components/InstantCameraViewBase.java', 'PurpleRoundBubble.dispatch('),
-    ('ui/Components/InstantCameraView.java', 'public class InstantCameraView extends InstantCameraViewBase'),
     ('ui/Components/InstantCameraView2.java', 'class InstantCameraView2 extends InstantCameraViewBase'),
     ('messenger/purple/PurpleRecordingRegistry.java', 'target(guid, true)'),
 ]
@@ -66,12 +65,6 @@ runpy.run_path(str(pathlib.Path(__file__).parent / "recording/long_outputs.py"))
 runpy.run_path(str(pathlib.Path(__file__).parent / "recording/long_choices.py"))["run"](root, args.output / "long-choices")
 
 runpy.run_path(str(pathlib.Path(__file__).parent / "recording/long_originals.py"))["run"](root, args.output / "long-originals")
-
-runpy.run_path(str(pathlib.Path(__file__).parent / "recording/native_cap.py"))["run"](root, args.output / "native-cap")
-
-runpy.run_path(str(pathlib.Path(__file__).parent / "recording/native_eos.py"))["run"](root, args.output / "native-eos")
-
-runpy.run_path(str(pathlib.Path(__file__).parent / "recording/native_finalization.py"))["run"](root, args.output / "native-finalization")
 
 runpy.run_path(str(pathlib.Path(__file__).parent / "recording/native_long_audio.py"))["run"](root, args.output / "native-long-audio")
 

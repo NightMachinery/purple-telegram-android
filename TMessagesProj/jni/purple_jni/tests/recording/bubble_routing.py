@@ -157,10 +157,7 @@ public class HostCamera extends InstantCameraViewBase {
  public void resetCameraFile(){}public void onPanTranslationUpdate(float y){}
 }""")
     v2 = method((java/'ui/Components/InstantCameraView2.java').read_text(), 'public boolean onTouchEvent(')
-    legacy = method((java/'ui/Components/InstantCameraView.java').read_text(), 'public boolean onTouchEvent(')
-    inset = legacy[legacy.index('if ('):legacy.index('if (ev.getAction() == MotionEvent.ACTION_DOWN && delegate')]
-    for name, touch in [('InstantCameraView', 'public boolean onTouchEvent(MotionEvent ev) {'+inset+'return true;}'), ('InstantCameraView2', v2)]:
-        put('org/telegram/ui/Components/'+name+'.java', 'package org.telegram.ui.Components;import android.content.Context;import android.view.MotionEvent;import org.telegram.ui.ActionBar.Theme;public class '+name+' extends HostCamera {public interface Delegate {}public '+name+'(Context c,InstantCameraView.Delegate d,Theme.ResourcesProvider r,boolean n){super(c);}'+touch+'}')
+    put('org/telegram/ui/Components/InstantCameraView2.java', 'package org.telegram.ui.Components;import android.content.Context;import android.view.MotionEvent;import org.telegram.ui.ActionBar.Theme;public class InstantCameraView2 extends HostCamera {public InstantCameraView2(Context c,InstantCameraViewBase.Delegate d,Theme.ResourcesProvider r,boolean n){super(c);}'+v2+'}')
     put('android/app/Activity.java', 'package android.app;public class Activity extends android.content.Context {public android.view.Window getWindow(){return new android.view.Window();}}')
     put('android/view/Window.java', 'package android.view;public class Window {public void addFlags(int v){}public void clearFlags(int v){}}')
     put('android/view/WindowManager.java', 'package android.view;public class WindowManager {public static class LayoutParams {public static final int FLAG_KEEP_SCREEN_ON=128;}}')
@@ -204,20 +201,20 @@ public abstract class NativeTerminal extends HostCamera {
  }
 }
 """)
-    for name in ['InstantCameraView', 'InstantCameraView2']:
-        native = (java / ('ui/Components/' + name + '.java')).read_text()
-        cancel = method(native, 'public void cancel(boolean byGesture)')
-        visibility = method(native, 'public void setVisibility(int visibility)')
-        animation = method(native, 'public void startAnimation(boolean open, boolean fromPaused)')
-        import re
-        alpha = re.search(r'ObjectAnimator.ofFloat\(buttonsLayout, View.ALPHA, (open \? [^)]*)\)', animation).group(1)
-        assert 'buttonsLayout.setVisibility' not in visibility + animation
-        terminal = method(animation, 'public void onAnimationEnd(Animator animation)')
-        terminal = terminal.replace('public void onAnimationEnd(Animator animation)', 'protected void finishClose(Object animation)')
-        put('org/telegram/ui/Components/Terminal' + name + '.java',
-            'package org.telegram.ui.Components; import android.app.Activity; import android.view.*; public class Terminal' + name + ' extends NativeTerminal {'
-            + 'public Terminal' + name + '(android.content.Context c){super(c);}' + cancel + visibility + terminal
-            + 'protected void animateButtons(boolean open){buttonsLayout.setAlpha(' + alpha + ');}' + '}')
+    name = 'InstantCameraView2'
+    native = (java / ('ui/Components/' + name + '.java')).read_text()
+    cancel = method(native, 'public void cancel(boolean byGesture)')
+    visibility = method(native, 'public void setVisibility(int visibility)')
+    animation = method(native, 'public void startAnimation(boolean open, boolean fromPaused)')
+    import re
+    alpha = re.search(r'ObjectAnimator.ofFloat\(buttonsLayout, View.ALPHA, (open \? [^)]*)\)', animation).group(1)
+    assert 'buttonsLayout.setVisibility' not in visibility + animation
+    terminal = method(animation, 'public void onAnimationEnd(Animator animation)')
+    terminal = terminal.replace('public void onAnimationEnd(Animator animation)', 'protected void finishClose(Object animation)')
+    put('org/telegram/ui/Components/Terminal' + name + '.java',
+        'package org.telegram.ui.Components; import android.app.Activity; import android.view.*; public class Terminal' + name + ' extends NativeTerminal {'
+        + 'public Terminal' + name + '(android.content.Context c){super(c);}' + cancel + visibility + terminal
+        + 'protected void animateButtons(boolean open){buttonsLayout.setAlpha(' + alpha + ');}' + '}')
     dock_path = output / 'org/telegram/messenger/purple/PurpleRecordingDock.java'
     dock_path.write_text(dock_path.read_text().replace('public static final', 'public static boolean roundFinalizing(int a,int g){return false;}public static final'))
     chat = (java / 'ui/ChatActivity.java').read_text()

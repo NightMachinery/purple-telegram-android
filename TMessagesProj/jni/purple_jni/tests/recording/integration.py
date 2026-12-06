@@ -107,11 +107,10 @@ public class VoicePreviewCases {
     mc = (java_root / 'messenger/MediaController.java').read_text()
     assert 'PurpleRecordingVoicePreview.remember(recordingCurrentAccount, recordingAudio,' in mc
     assert mc.count('params.sendMessageChatArguments = recordSendMessageChatArguments;') == 2
-    for name in ['InstantCameraView.java', 'InstantCameraView2.java']:
-        camera = (java_root / 'ui/Components' / name).read_text()
-        assert 'PurpleRecordingDock.beginRoundFinish(currentAccount, recordingGuid)' in camera
-        for method in ['public void cancel(boolean byGesture) {', 'public void destroy(boolean async) {']:
-            assert camera.split(method, 1)[1].lstrip().startswith('if (org.telegram.messenger.purple.PurpleRecordingDock.roundFinalizing(currentAccount, recordingGuid)) return;')
+    camera = (java_root / 'ui/Components/InstantCameraView2.java').read_text()
+    assert 'PurpleRecordingDock.beginRoundFinish(currentAccount, recordingGuid)' in camera
+    for method in ['public void cancel(boolean byGesture) {', 'public void destroy(boolean async) {']:
+        assert camera.split(method, 1)[1].lstrip().startswith('if (org.telegram.messenger.purple.PurpleRecordingDock.roundFinalizing(currentAccount, recordingGuid)) return;')
     dock = (java_root / 'messenger/purple/PurpleRecordingDock.java').read_text()
     chooser = dock.split('public static void chooseTarget(long generation) {', 1)[1]
     assert chooser.index('startActivity(openIntent());') < chooser.index('LaunchActivity.getLastFragment()')
@@ -122,12 +121,9 @@ public class VoicePreviewCases {
     sending = (java_root / 'messenger/SendMessagesHelper.java').read_text()
     assert sending.index('PurpleRecordingDelivery.queued(currentAccount, sendMessageParams, newMsg);') > sending.index('MessagesStorage.getInstance(currentAccount).putMessages(arr, false, true, false, 0, mode, threadMessageId);')
     assert 'PurpleRecordingDelivery.allowed(arguments)' in (java_root / 'messenger/purple/PurpleRecordingSendAs.java').read_text()
-    legacy = (java_root / 'ui/Components/InstantCameraView.java').read_text()
-    early = legacy.split('private void handleStopRecording(', 1)[1]
-    assert early.index('videoEditedInfo.notReadyYet = true;') < early.index('mediaMuxer.finishMovie();') < early.index('videoEditedInfo.notReadyYet = false;')
     assert 'roundErrorReason(currentAccount, recordingGuid)' in (java_root / 'ui/Components/InstantCameraView2.java').read_text()
     assert 'PurpleRecordingSnapshotHandoff.stop(now, key, reason, target,' in (java_root / 'messenger/purple/PurpleRecordingRegistry.java').read_text()
-    print('RECORDING_INTEGRATION_PINS=17')
+    print('RECORDING_INTEGRATION_PINS=16')
     import runpy
     runpy.run_path(str(tests / 'retry_identity.py'))['run'](root, output / 'retry-identity')
     runpy.run_path(str(tests / 'ordinary_snapshot.py'))['run'](root, output / 'ordinary-snapshot')

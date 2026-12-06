@@ -30,7 +30,7 @@ purple = [java / 'messenger/purple' / name for name in [
     'PurpleDoubleTap.java', 'PurpleMediaRestart.java', 'PurpleRoundPip.java', 'PurpleCore.java', 'PurpleVoiceQueue.java',
     'PurpleSeek.java', 'PurpleVoicePlayback.java', 'PurpleRoundPipGeometry.java']]
 hooked = {name: java / name for name in [
-    'ui/Cells/ChatMessageCell.java', 'ui/Components/PipRoundVideoView.java', 'ui/ChatActivity.java',
+    'ui/Cells/ChatMessageCell.java', 'utils/pip/FloatingHost.java', 'ui/ChatActivity.java',
     'ui/PurpleChatHooks.java', 'messenger/MediaController.java', 'ui/Components/FragmentContextView.java',
     'messenger/MusicPlayerService.java', 'ui/PurpleRecordingStrip.java', 'ui/PurplePlayerStripLayout.java']}
 hashes = {Path(item['path']): item['sha256'] for item in receipt['sources']}
@@ -43,12 +43,12 @@ PINS = [
      '        if (org.telegram.messenger.purple.PurpleMediaRestart.onImageTap(currentMessageObject, buttonState)) return;\n'),
     ('ui/Cells/ChatMessageCell.java', '    void didPressButton(boolean animated, boolean video) {\n',
      '        if (org.telegram.messenger.purple.PurpleMediaRestart.onButton(currentMessageObject, buttonState)) return;\n'),
-    ('ui/Components/PipRoundVideoView.java',
-     '                        MessageObject messageObject = MediaController.getInstance().getPlayingMessageObject();\n',
-     '                        if (org.telegram.messenger.purple.PurpleRoundPip.onTap(messageObject, event.getEventTime() - event.getDownTime())) messageObject = null;\n'),
+    ('utils/pip/FloatingHost.java',
+     '            public boolean onSingleTapConfirmed(@NonNull MotionEvent e) {\n                if (isRound) {\n',
+     '                    if (org.telegram.messenger.purple.PurpleRoundPip.onTap(e)) return true;\n'),
     ('ui/ChatActivity.java',
      '                        if (messageObject.isRoundVideo() || messageObject.isVideo()) {\n',
-     '                            if (checkTextureViewPosition || PipRoundVideoView.getInstance() != null || purple.roundLeavesToPip(messageObject, needScroll)) {\n'),
+     '                            if (checkTextureViewPosition || MediaController.getInstance().isPiPShown() || purple.roundLeavesToPip(messageObject, needScroll)) {\n'),
     ('ui/ChatActivity.java',
      '                if (messageObject.getDialogId() == mergeDialogId && startMessageObject.getDialogId() != mergeDialogId) {\n'
      '                    continue;\n'
