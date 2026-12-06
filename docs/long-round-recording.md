@@ -25,7 +25,7 @@ resume eligibility and original-file retention. Device checks cover camera and
 audio startup, capture past one minute, the playable preview, and recovery of
 its file through the Recording bin.
 
-For recordings longer than one minute, normal Send prepares circle parts by
+For recordings longer than 58 seconds, normal Send prepares circle parts by
 default and opens a single review with the part count and retained-original
 notice. The primary button sends those parts. A secondary button prepares one
 ordinary full-length video instead and returns to review. Neither path sends
@@ -36,7 +36,7 @@ needed. An estimate alone never defines a selection. Camera2 materializes the
 selected preview range and clears its offsets. Purple retains the full original
 separately before it prepares send outputs.
 
-Circle preparation balances consecutive source intervals with a 59.5-second
+Circle preparation balances consecutive source intervals with a 58-second
 planning ceiling, avoiding a tiny final tail. All parts are prepared and checked
 before enqueue. Each has independently encoded H.264 video and AAC audio,
 measured duration at most 60 seconds, square dimensions, an opening video sync

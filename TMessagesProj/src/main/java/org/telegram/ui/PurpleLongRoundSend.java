@@ -27,7 +27,7 @@ public final class PurpleLongRoundSend {
 
     public static boolean fromBin(BaseFragment host, PurpleRecordingEntry item, int account, long dialog,
             long topic, int replyId, boolean original, PurpleRecordingSend.Done done) {
-        if (!item.round() || item.durationMs <= PurpleLongRoundPlan.CIRCLE_MS) return false;
+        if (!item.round() || item.durationMs <= PurpleLongRoundPlan.PART_MS) return false;
         final long user = original ? item.userId : UserConfig.getInstance(account).getClientUserId();
         final SendMessageChatArguments arguments = PurpleRecordingSendAs.freeze(account, user, dialog, null);
         if (arguments == null || original && item.account != account) { done.done(false); return true; }

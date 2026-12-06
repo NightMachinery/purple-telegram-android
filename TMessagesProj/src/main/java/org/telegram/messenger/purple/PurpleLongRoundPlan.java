@@ -2,7 +2,7 @@ package org.telegram.messenger.purple;
 
 public final class PurpleLongRoundPlan {
     public static final long CIRCLE_MS = 60_000;
-    public static final long PART_MS = 59_500;
+    public static final long PART_MS = 58_000;
     public static final long MAX_MS = 305_000;
     public final long durationMs;
     public final int count;

@@ -24,7 +24,7 @@ public final class PurpleLongRoundOriginals {
         private final Map<String, PurpleLongRoundOriginal> captured = new ConcurrentHashMap<>();
         private Owner(String key, long[] target, PurpleMediaTrace.Take trace) { this.trace = trace; this.key = key; this.target = target == null ? null : target.clone(); }
         public void arm(File writer, long durationMs) {
-            if (writer == null || durationMs <= PurpleLongRoundPlan.CIRCLE_MS) return;
+            if (writer == null || durationMs <= PurpleLongRoundPlan.PART_MS) return;
             protect(writer);
         }
         public void failed(File writer) {
@@ -35,7 +35,7 @@ public final class PurpleLongRoundOriginals {
             catch (Exception missing) { PurpleDiagLog.event("recordings", "original_writer", PurpleDiagLog.reason("io_failed")); }
         }
         public void capture(File file, File writer, long durationMs) throws java.io.IOException {
-            if (durationMs <= PurpleLongRoundPlan.CIRCLE_MS) return;
+            if (durationMs <= PurpleLongRoundPlan.PART_MS) return;
             final File protectedWriter = writer == null ? file : writer;
             arm(protectedWriter, durationMs);
             if (target == null) throw new java.io.IOException("original owner unavailable");
@@ -80,7 +80,7 @@ public final class PurpleLongRoundOriginals {
         return false;
     }
     public static void capture(int account, int guid, File file, long durationMs) {
-        if (file == null || durationMs <= PurpleLongRoundPlan.CIRCLE_MS) return;
+        if (file == null || durationMs <= PurpleLongRoundPlan.PART_MS) return;
         final String key = account + ":" + guid;
         final PurpleLongRoundOriginal previous = current.get(key);
         if (previous != null && previous.matches(file)) { persist(previous); return; }
@@ -118,7 +118,7 @@ public final class PurpleLongRoundOriginals {
         return ready(account, guid, file, durationMs);
     }
     public static boolean ready(int account, int guid, File file, long durationMs) {
-        if (file == null || durationMs <= PurpleLongRoundPlan.CIRCLE_MS) return true;
+        if (file == null || durationMs <= PurpleLongRoundPlan.PART_MS) return true;
         final PurpleLongRoundOriginal original = current.get(account + ":" + guid);
         if (original != null && original.matches(file) && original.saved
                 && PurpleRecordingSendAs.sameUser(account, original.target[4])) return true;

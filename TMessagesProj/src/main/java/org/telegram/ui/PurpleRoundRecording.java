@@ -148,7 +148,7 @@ final class PurpleRoundRecording {
             final int sendDate = date, sendRepeat = repeat;
             final long sourceGeneration = generation;
             final java.lang.ref.WeakReference<PurpleRoundRecording> owner = new java.lang.ref.WeakReference<>(PurpleRoundRecording.this);
-            if (original.durationMs > PurpleLongRoundPlan.CIRCLE_MS) {
+            if (original.durationMs > PurpleLongRoundPlan.PART_MS) {
                 final long selectedStartUs = video.startTime, selectedEndUs = video.endTime;
                 PurpleLongRoundSend.review(chat, original, destination.account, destination.user, destination.dialog,
                         destination.arguments, (output, arguments, paid) ->
