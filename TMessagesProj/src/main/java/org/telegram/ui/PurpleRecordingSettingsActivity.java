@@ -155,11 +155,16 @@ public class PurpleRecordingSettingsActivity extends UniversalFragment {
         if (getParentActivity() == null) return;
         final int account = currentAccount;
         final int[] choices = org.telegram.messenger.purple.PurpleRoundLimits.MINUTES;
+        final int current = org.telegram.messenger.purple.PurpleRoundLimits.minutes(account);
         final CharSequence[] labels = new CharSequence[choices.length];
-        for (int i = 0; i < choices.length; i++) labels[i] = org.telegram.messenger.LocaleController.formatPluralString("Minutes", choices[i]);
+        final int[] icons = new int[choices.length];
+        for (int i = 0; i < choices.length; i++) {
+            labels[i] = org.telegram.messenger.LocaleController.formatPluralString("Minutes", choices[i]);
+            if (choices[i] == current) icons[i] = R.drawable.checkbig;
+        }
         final AlertDialog.Builder dialog = new AlertDialog.Builder(getParentActivity());
         dialog.setTitle(getString(R.string.PurpleLocalRoundLimit));
-        dialog.setItems(labels, (d, which) -> {
+        dialog.setItems(labels, icons, (d, which) -> {
             org.telegram.messenger.purple.PurpleRoundLimits.setMinutes(account, choices[which]);
             rebuild();
         });

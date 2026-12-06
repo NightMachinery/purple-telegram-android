@@ -31,7 +31,7 @@ def run(root, output):
       static int checks;static void check(boolean b,String s){checks++;if(!b)throw new AssertionError(s);}
       public static void main(String[] args){
        check(PurpleRoundLimits.minutes(0)==5&&PurpleRoundLimits.maximumDurationMs(0)==300000,"five-minute default for an unset account");
-       for(int m:new int[]{1,3,5}){
+       for(int m:new int[]{1,3,5,10}){
         PurpleRoundLimits.setMinutes(0,m);long cap=PurpleRoundLimits.maximumDurationMs(0);
         check(cap==m*60000L,"chosen local duration");check(PurpleRoundLimits.minutes(1)==5,"account isolation");
         check(!timer(cap-501,cap,false)&&timer(cap-500,cap,false)&&!timer(cap,cap,true),"actual composer cutoff and once-only guard");
