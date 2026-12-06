@@ -2041,6 +2041,7 @@ Java_org_telegram_messenger_purple_PurpleCore_timePulseSettingsNative(JNIEnv *en
 			{ QStringLiteral("breaths"), look.breaths },
 		});
 	}
+	const auto appearance = Purple::TimePulseAppearanceFor(settings.boldness);
 	return ToJava(env, QString::fromUtf8(QJsonDocument(QJsonObject{
 		{ QStringLiteral("enabled"), settings.enabled },
 		{ QStringLiteral("label"), settings.label },
@@ -2049,6 +2050,14 @@ Java_org_telegram_messenger_purple_PurpleCore_timePulseSettingsNative(JNIEnv *en
 		{ QStringLiteral("reset_after"), settings.resetAfterSeconds },
 		{ QStringLiteral("cycle"), cycle },
 		{ QStringLiteral("levels"), levels },
+		{ QStringLiteral("boldness"), Purple::TimePulseBoldnessName(settings.boldness) },
+		{ QStringLiteral("appearance"), QJsonObject{
+			{ QStringLiteral("depth"), appearance.depthScale },
+			{ QStringLiteral("gain"), appearance.strengthGain },
+			{ QStringLiteral("rim"), appearance.rimFraction },
+			{ QStringLiteral("tint"), appearance.tintFraction },
+			{ QStringLiteral("hold"), appearance.peakHold },
+		} },
 	}).toJson(QJsonDocument::Compact)));
 }
 

@@ -26,6 +26,8 @@ final class PurpleTimePulseGlow extends Drawable {
 
     final boolean preview;
     private final PurpleTimePulseSettings.Look look;
+    private final PurpleTimePulseSettings.Appearance appearance;
+    private final double peakOpacity;
     private final String label;
     private final boolean reduced;
     private final BooleanSupplier visible;
@@ -36,9 +38,11 @@ final class PurpleTimePulseGlow extends Drawable {
     private final Runnable nextFrame = this::invalidateSelf;
     private float depth;
 
-    PurpleTimePulseGlow(PurpleTimePulseSettings.Look look, String label, boolean reduced,
-                        boolean preview, BooleanSupplier visible) {
+    PurpleTimePulseGlow(PurpleTimePulseSettings.Look look, PurpleTimePulseSettings.Appearance appearance,
+                        String label, boolean reduced, boolean preview, BooleanSupplier visible) {
         this.look = look;
+        this.appearance = appearance;
+        this.peakOpacity = appearance.peakOpacity(look.strength);
         this.label = label;
         this.reduced = reduced;
         this.preview = preview;
@@ -56,7 +60,9 @@ final class PurpleTimePulseGlow extends Drawable {
     protected void onBoundsChange(Rect bounds) {
         final int width = bounds.width();
         final int height = bounds.height();
-        depth = Math.max(1f, Math.min(AndroidUtilities.dp(76), Math.min(width, height) * .22f));
+        final float shortSide = Math.min(width, height);
+        final float normalDepth = Math.min(AndroidUtilities.dp(76), shortSide * .22f);
+        depth = Math.max(1f, Math.min(shortSide / 2f, normalDepth * (float) appearance.depthScale));
         final int rgb = look.color & 0xffffff;
         final int[] colors = {255 << 24 | rgb, 158 << 24 | rgb, 44 << 24 | rgb, rgb};
         final float[] stops = {0f, .13f, .46f, 1f};
@@ -73,11 +79,18 @@ final class PurpleTimePulseGlow extends Drawable {
         if (elapsed >= durationMillis()) return;
 
         final double phase = (elapsed % BREATH_MS) / (double) BREATH_MS;
-        final double breath = Math.sin(Math.PI * phase);
+        final double ramp = Math.min(1., Math.min(phase, 1. - phase) * 2. / (1. - appearance.peakHold));
+        final double breath = appearance.peakHold == 0.
+                ? Math.sin(Math.PI * phase) : Math.sin(Math.PI * ramp / 2.);
         final double intensity = reduced ? 1. - elapsed / (double) TINT_MS : breath * breath;
-        final int alpha = (int) (intensity * look.strength * 185);
+        final int alpha = (int) (intensity * peakOpacity * 185);
         final float width = getBounds().width();
         final float height = getBounds().height();
+        if (appearance.tintFraction > 0. && alpha > 0) {
+            paint.setColor(look.color);
+            paint.setAlpha((int) (alpha * appearance.tintFraction));
+            canvas.drawRect(0, 0, width, height, paint);
+        }
         paint.setColor(Color.WHITE);
         paint.setAlpha(alpha);
         paint.setShader(edges[0]);
@@ -89,6 +102,16 @@ final class PurpleTimePulseGlow extends Drawable {
         paint.setShader(edges[3]);
         canvas.drawRect(0, height - depth, width, height, paint);
         paint.setShader(null);
+        if (appearance.rimFraction > 0. && alpha > 0) {
+            final float rim = depth * (float) appearance.rimFraction;
+            final float inset = rim / 2f;
+            paint.setColor(look.color);
+            paint.setAlpha((int) (alpha * .65));
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(rim);
+            canvas.drawRect(inset, inset, width - inset, height - inset, paint);
+            paint.setStyle(Paint.Style.FILL);
+        }
 
         if (label != null && intensity > .02) {
             float center = width / 2f;

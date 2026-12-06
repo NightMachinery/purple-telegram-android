@@ -34,6 +34,7 @@ public final class PurpleTimePulseActivity extends UniversalFragment {
     private static final int STRONGER = ENTRY + 7;
     private static final int VERY_STRONG = ENTRY + 8;
     private static final int EDIT_SETTINGS = ENTRY + 9;
+    private static final int BOLDNESS = ENTRY + 10;
     private static final String TABLE = "time_pulse";
 
     @Override
@@ -57,6 +58,8 @@ public final class PurpleTimePulseActivity extends UniversalFragment {
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         final PurpleTimePulseSettings state = PurpleTimePulseSettings.current();
         addCheck(items, ENABLED, R.string.PurpleTimePulseEnabled, state.enabled);
+        items.add(PurpleMediaSettingsRow.button(BOLDNESS, getString(R.string.PurpleTimePulseBoldness),
+                boldnessLabel(state.boldness)));
         addDuration(items, INTERVAL, R.string.PurpleTimePulseInterval, state.intervalSeconds);
         addDuration(items, IDLE, R.string.PurpleTimePulseIdle, state.idleAfterSeconds);
         addDuration(items, RESET, R.string.PurpleTimePulseReset, state.resetAfterSeconds);
@@ -95,6 +98,9 @@ public final class PurpleTimePulseActivity extends UniversalFragment {
             }
             break;
         }
+        case BOLDNESS:
+            chooseBoldness();
+            break;
         case INTERVAL:
             editDuration(R.string.PurpleTimePulseInterval, "interval", state.intervalSeconds);
             break;
@@ -124,6 +130,35 @@ public final class PurpleTimePulseActivity extends UniversalFragment {
     @Override
     protected boolean onLongClick(UItem item, View view, int position, float x, float y) {
         return false;
+    }
+
+    private static String boldnessLabel(PurpleTimePulseSettings.Boldness boldness) {
+        switch (boldness) {
+        case SUBTLE: return getString(R.string.PurpleTimePulseSubtle);
+        case NORMAL: return getString(R.string.PurpleTimePulseNormal);
+        case INTENSE: return getString(R.string.PurpleTimePulseIntense);
+        default: return getString(R.string.PurpleTimePulseBold);
+        }
+    }
+
+    private void chooseBoldness() {
+        final Activity activity = getParentActivity();
+        if (activity == null) return;
+        final PurpleWriter.Session writer = PurpleWriterUI.captureOrExplain(this, true, this::rebuild);
+        if (writer == null) return;
+
+        final PurpleTimePulseSettings.Boldness[] options = PurpleTimePulseSettings.Boldness.values();
+        final CharSequence[] labels = new CharSequence[options.length];
+        for (int i = 0; i < options.length; ++i) {
+            labels[i] = boldnessLabel(options[i]);
+        }
+        final AlertDialog dialog = new AlertDialog.Builder(activity, getResourceProvider())
+                .setTitle(getString(R.string.PurpleTimePulseBoldness))
+                .setItems(labels, (unused, which) -> finishWrite(PurpleWriter.setTableString(
+                        writer, TABLE, "boldness", options[which].settingValue, "time pulse boldness")))
+                .setNegativeButton(getString(R.string.Cancel), null)
+                .create();
+        PurpleWriterUI.show(this, dialog, writer);
     }
 
     private void editDuration(int title, String key, int seconds) {

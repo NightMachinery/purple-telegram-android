@@ -178,7 +178,7 @@ final class PurpleTimePulse {
         final String label = !settings.label ? null : seconds < 60
                 ? formatString(R.string.PurpleTimePulseSeconds, seconds)
                 : formatString(R.string.PurpleTimePulseMinutes, seconds / 60);
-        glow = new PurpleTimePulseGlow(settings.look(level), label, reducedMotion, preview,
+        glow = new PurpleTimePulseGlow(settings.look(level), settings.appearance, label, reducedMotion, preview,
                 () -> permitted && !SharedConfig.appLocked && !SharedConfig.isWaitingForPasscodeEnter && !covered());
         glow.setBounds(0, 0, decor.getWidth(), decor.getHeight());
         decor.getOverlay().add(glow);

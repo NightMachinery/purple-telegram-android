@@ -1,7 +1,10 @@
 # Time pulse
 
-Purple Settings > **Time pulse** sets the interval, idle threshold, session reset
-and label. The preview buttons show each of the three configured levels. **Edit
+Purple Settings > **Time pulse** sets the interval, idle threshold, session reset,
+label and **Boldness**. Bold is the default, with a wider glow, a clear edge and
+a short hold at full strength. Subtle softens the pulse, Normal uses the
+original effect, and Intense adds a faint tint over the window. The preview
+buttons show each of the three levels using the current choice. **Edit
 pattern and colors in settings.toml** opens the config editor for the cycle and
 per-level appearance.
 
@@ -13,7 +16,7 @@ length. Crossed intervals are consumed while their pulse is suppressed.
 
 The glow draws on the activity's decor overlay. It can appear over the app
 content without a touch or focus target. Android's **Remove animations**
-setting selects a single tint fade and skips the repeated breaths.
+setting selects one tint fade at the chosen boldness.
 
 ## settings.toml
 
@@ -24,6 +27,7 @@ six-digit RGB color, strength from 0 through 1, and 1 through 5 breaths.
 ```toml
 [time_pulse]
 enabled_p = true
+boldness = "bold"
 interval = "5m"
 cycle = ["gentle", "stronger", "gentle", "stronger", "gentle", "very_strong"]
 idle_after = "120s"
