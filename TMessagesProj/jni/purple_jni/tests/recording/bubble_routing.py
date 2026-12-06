@@ -25,6 +25,8 @@ def run(root, output, bubble=None):
                  'messenger/purple/PurpleRecordingDockState.java', 'messenger/purple/PurpleRecordingSettings.java']:
         text = pathlib.Path(bubble).read_text() if bubble and name.endswith('/PurpleRoundBubble.java') else (java / name).read_text()
         put('org/telegram/' + name, text)
+    put('org/telegram/messenger/MediaController.java', 'package org.telegram.messenger; public class MediaController { public static class PhotoEntry {} }')
+    put('org/telegram/messenger/VideoEditedInfo.java', 'package org.telegram.messenger; public class VideoEditedInfo {}')
     put('org/telegram/messenger/purple/PurpleRecordingRegistry.java', 'package org.telegram.messenger.purple;public class PurpleRecordingRegistry{public static boolean mayDeleteFailedLegacyRound(java.io.File writer){return true;}}')
     put('android/content/Context.java', """package android.content;
 public class Context {

@@ -15,6 +15,7 @@ def run(root, output, dock=None):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content)
     row = (java / 'ui/PurpleRecordingBinRow.java').read_text()
+    put('org/telegram/messenger/purple/PurpleLongRoundPlan.java', (java / 'messenger/purple/PurpleLongRoundPlan.java').read_text())
     methods = '\n'.join(method(row, signature) for signature in [
         '    public void toggle()', '    private long duration()', '    private static String time(',
         '    private void label(', '    private void progress()', '    public void pause()', '    public void stop()'])
@@ -158,7 +159,7 @@ public class MediaTraceCases{
  return checks;}
 }''')
     put('ModePort.java', '''public class ModePort {
- Object parentActivity=new Object(),recordAudioVideoRunnable=new Object();boolean recordAudioVideoRunnableStarted=true,calledRecordRunnable,sendVoiceEnabled=true,sendRoundEnabled=true,video;
+ Object parentActivity=new Object(),recordAudioVideoRunnable=new Object();boolean recordAudioVideoRunnableStarted=true,calledRecordRunnable,sendVoiceEnabled=true,sendRoundEnabled=true,video,dictHoldMode,dictVideoAllowed=true;
  static class Delegate{int switches,pre;void onPreAudioVideoRecord(){pre++;}void onSwitchRecordMode(boolean video){switches++;}void needShowMediaBanHint(){}}
  Delegate delegate=new Delegate();
  static class HapticFeedbackConstants{static final int KEYBOARD_TAP=0;}static class AccessibilityEvent{static final int TYPE_VIEW_CLICKED=0;}

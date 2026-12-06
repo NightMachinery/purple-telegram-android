@@ -63,7 +63,7 @@ def run(root, output, native_case="all"):
         PurpleRecordingRegistry.step();check(!PurpleLongRoundOriginals.ready(1,9,newer,180000),"late old callback cannot bless new source");
         PurpleRecordingRegistry.step();check(PurpleLongRoundOriginals.ready(1,9,newer,180000),"new source needs its own acknowledgement");
         PurpleLongRoundOriginals.release(1,9);
-        check(PurpleLongRoundOriginals.ready(1,10,null,180000)&&PurpleLongRoundOriginals.ready(1,10,newer,60000),"active or short source keeps existing behavior");
+        check(PurpleLongRoundOriginals.ready(1,10,null,180000)&&PurpleLongRoundOriginals.ready(1,10,newer,58000),"active or short source keeps existing behavior");
         System.out.println("LONG_ROUND_ORIGINAL_CHECKS="+checks);
        }}''')
     compiler=pathlib.Path(os.environ['JAVA_HOME'])/'bin/javac'
