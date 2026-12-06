@@ -1789,6 +1789,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
 
     private void processSentMessage(int id, TLRPC.Message owner) {
         PurpleSendReceipts.finish(currentAccount, id, owner, 0);
+        org.telegram.messenger.purple.PurpleVoiceTranscriptSend.finish(owner, 0);
         processSentMessage(id);
     }
 
@@ -5349,6 +5350,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
             newMsgObj = new MessageObject(currentAccount, newMsg, reply, true, true);
             PurpleSendReceipts.bind(currentAccount, sendMessageParams.path, newMsgObj.getId(), newMsgObj.getDialogId(), newMsgObj.messageOwner);
             org.telegram.messenger.purple.PurpleComposeSource.bind(currentAccount, sendMessageParams, newMsgObj.messageOwner);
+            org.telegram.messenger.purple.PurpleVoiceTranscriptSend.bind(sendMessageParams, newMsgObj.messageOwner);
             newMsgObj.sendAnimationData = sendAnimationData;
             newMsgObj.wasJustSent = true;
             newMsgObj.sentHighQuality = sendMessageParams.sendingHighQuality;
@@ -8540,6 +8542,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
 
                         if (!isSentError) {
                             PurpleSendReceipts.finish(currentAccount, oldId, newMsgObj, newMsgObj.id);
+                            org.telegram.messenger.purple.PurpleVoiceTranscriptSend.finish(newMsgObj, newMsgObj.id);
                             getStatsController().incrementSentItemsCount(ApplicationLoader.getCurrentNetworkType(), StatsController.TYPE_MESSAGES, 1);
                             newMsgObj.send_state = MessageObject.MESSAGE_SEND_STATE_SENT;
                             newMsgObj.errorNewPriceStars = 0;
@@ -12436,6 +12439,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         public long ephemeralReceiverBotId;
         public TL_iv.RichMessage richMessage;
         public ArrayList<TLRPC.InputUser> richMessageInputUsers;
+        public java.util.function.Consumer<TLRPC.Message> purpleVoiceTranscriptAck;
 
         public static SendMessageParams ofRichMessage(TL_iv.RichMessage richMessage, long peer, MessageObject replyToMsg, MessageObject replyToTopMsg, TLRPC.ReplyMarkup replyMarkup, HashMap<String, String> params, boolean notify, int scheduleDate, int scheduleRepeatPeriod) {
             SendMessageParams p = of(null, null, null, null, null, null, null, null, null, null, peer, null, replyToMsg, replyToTopMsg, null, true, null, null, replyMarkup, params, notify, scheduleDate, scheduleRepeatPeriod, 0, null, null, false);

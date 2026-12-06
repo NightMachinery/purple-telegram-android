@@ -1454,4 +1454,7 @@
     <string name="PurpleDeleteMineContact">Contact</string>
     <string name="PurpleDeleteMineLink">Link</string>
     <string name="PurpleDeleteMineCancelled">Deleted %1$d of %2$d. %3$d kept (cancelled).</string>
+    <string name="PurpleSendVoiceAndText">Send voice and text</string>
+    <string name="PurpleVoiceTranscriptAttachment">Voice transcript</string>
+    <string name="PurpleVoiceTranscriptSendFailed">Could not send the voice transcript.</string>
 </resources>

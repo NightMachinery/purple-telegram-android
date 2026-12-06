@@ -14,6 +14,15 @@
   },
   "suites": [
     {
+      "name": "voice-transcript",
+      "driver": "purple/tests/run_voice_transcript.sh",
+      "args": ["{output}"],
+      "compiles": true,
+      "expects": {
+        "voice-transcript:VOICE_TRANSCRIPT_PLAN_CHECKS": 13
+      }
+    },
+    {
       "name": "agp-compile",
       "kind": "agp",
       "task": ":TMessagesProj:compileDebugJavaWithJavac",

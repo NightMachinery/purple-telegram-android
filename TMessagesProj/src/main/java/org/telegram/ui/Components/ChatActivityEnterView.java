@@ -646,6 +646,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         if (v.parentFragment != null && !v.destroyed) v.updateRecordButton(v.parentFragment.getCurrentChat(), v.parentFragment.getCurrentUserInfo());
     };
     private org.telegram.ui.VoiceLive.VoiceLiveController voiceLive; // [VOICE-LIVE] live transcript of a locked voice recording
+    private final PurpleVoiceTranscriptComposer purpleVoiceTranscript = new PurpleVoiceTranscriptComposer();
     private boolean voiceLiveClipHidden;
     private boolean voiceLiveMenuOpen; // [VOICE-LIVE-AI] the styles menu is open over a running recording
     private float dictDownX, dictDownY, dictAim;
@@ -9746,6 +9747,27 @@ public class ChatActivityEnterView extends FrameLayout implements
                 @Override public Theme.ResourcesProvider getResourcesProvider() { return resourcesProvider; }
                 @Override public void applyEdit(String text, long delayMs) { voiceLiveApply(text, false, delayMs); }
                 @Override public void applySend(String text, long delayMs) { voiceLiveApply(text, true, delayMs); }
+                @Override public boolean canSendVoiceAndText() {
+                    return purpleCanSendVoiceAndText() && !purpleVoiceTranscript.waitingForPreview()
+                        && (voiceLiveRecording() || audioToSend != null);
+                }
+                @Override public void sendVoiceAndText(String text, View optionsAnchor) {
+                    if (!canSendVoiceAndText()) return;
+                    final long dialog = dialog_id;
+                    final int account = currentAccount;
+                    final TLRPC.TL_document draft = audioToSend;
+                    purpleVoiceTranscript.chooseOptions(parentActivity, parentFragment, sizeNotifierLayout, resourcesProvider,
+                        optionsAnchor, isInScheduleMode(), slowModeTimer <= 0, (notify, date, repeat) -> {
+                            if (!canSendVoiceAndText() || account != currentAccount || dialog != dialog_id
+                                    || draft != null && draft != audioToSend) return;
+                            purpleVoiceTranscript.withPreview(audioToSend != null, this::pauseRecording,
+                                () -> {
+                                    if (account == currentAccount && dialog == dialog_id) {
+                                        purpleSendVoiceAndText(text, notify, date, repeat);
+                                    }
+                                });
+                        });
+                }
                 @Override public void showSendPreview(String text, Runnable handOff, org.telegram.ui.VoiceLive.VoiceFieldOverlay field) { voiceLiveSendPreview(text, handOff, field); }
                 @Override public Drawable getEffectEmoji() {
                     if (effectId == 0) return null;
@@ -10897,6 +10919,7 @@ public class ChatActivityEnterView extends FrameLayout implements
     }
 
     public void onDestroy() {
+        purpleVoiceTranscript.reset();
         aiAlwaysCancel(false); // [AI-ALWAYS]
         if (voiceLive != null) { // [VOICE-LIVE]
             voiceLive.onDestroy();
@@ -11805,8 +11828,52 @@ public class ChatActivityEnterView extends FrameLayout implements
         }
     }
 
+    private boolean purpleCanSendVoiceAndText() {
+        return !destroyed && !isPaused && parentActivity != null && parentFragment != null && delegate != null
+            && sendPlainEnabled && sendVoiceEnabled && !voiceOnce && !voiceTextMode;
+    }
+
+    private void purpleSendVoiceAndText(String text, boolean notify, int date, int repeat) {
+        final MessagesController messages = accountInstance.getMessagesController();
+        final org.telegram.messenger.purple.PurpleVoiceTranscriptPlan plan =
+            org.telegram.messenger.purple.PurpleVoiceTranscriptPlan.make(text,
+                messages.getCaptionMaxLengthLimit(), messages.getMaxMessageLength());
+        if (plan != null) {
+            sendMessageInternal(notify, date, repeat, 0, true,
+                new PurpleVoiceTranscriptComposer.Request(audioToSend, plan));
+        }
+    }
+
     protected boolean sendMessageInternal(boolean notify, int scheduleDate, int scheduleRepeatPeriod, long payStars, boolean allowConfirm) {
+        return sendMessageInternal(notify, scheduleDate, scheduleRepeatPeriod, payStars, allowConfirm, null);
+    }
+
+    private boolean sendMessageInternal(boolean notify, int scheduleDate, int scheduleRepeatPeriod, long payStars,
+            boolean allowConfirm, PurpleVoiceTranscriptComposer.Request purpleTranscript) {
+        if (purpleTranscript != null) {
+            if (!purpleTranscript.matches(audioToSend) || !purpleCanSendVoiceAndText()) return false;
+            final TLRPC.Chat chat = parentFragment.getCurrentChat();
+            if (scheduleDate == 0 && !isSlowModeIgnored() && chat != null && !ChatObject.hasAdminRights(chat)) {
+                if (slowModeTimer > 0 && slowModeTimer != Integer.MAX_VALUE) {
+                    delegate.onUpdateSlowModeButton(slowModeButton, true, slowModeButton.getText());
+                    return false;
+                }
+                if (chat.slowmode_enabled && purpleTranscript.plan.followups() != 0) {
+                    AlertsCreator.showSimpleAlert(parentFragment, getString(R.string.Slowmode),
+                        getString(R.string.SlowmodeSendErrorTooLong), resourcesProvider);
+                    return false;
+                }
+            }
+        }
+
         final boolean allowConfirmFinal = allowConfirm && !animatorEphemeralMessageVisibility.getValue();
+        final Utilities.Callback<Long> confirmed = stars -> {
+            if (purpleTranscript == null) {
+                sendMessageInternal(notify, scheduleDate, scheduleRepeatPeriod, stars, false);
+            } else {
+                sendMessageInternal(notify, scheduleDate, scheduleRepeatPeriod, stars, false, purpleTranscript);
+            }
+        };
 
         final Runnable send = () -> {
             if (slowModeTimer == Integer.MAX_VALUE && !isInScheduleMode()) {
@@ -11829,9 +11896,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                     emojiView.hideSearchKeyboard();
                 }
             }
-            if (allowConfirmFinal && showConfirmAlert(() -> {
-                sendMessageInternal(notify, scheduleDate, scheduleRepeatPeriod, payStars, false);
-            })) {
+            if (allowConfirmFinal && showConfirmAlert(() -> confirmed.run(payStars))) {
                 return;
             }
             dismissSendPreviewSent = true;
@@ -11895,7 +11960,12 @@ public class ChatActivityEnterView extends FrameLayout implements
                 }
                 applyStoryToSendMessageParams(params);
                 if (!org.telegram.messenger.purple.PurpleRecordingVoicePreview.apply(currentAccount, params)) return;
-                SendMessagesHelper.getInstance(currentAccount).sendMessage(params);
+                if (purpleTranscript == null) {
+                    SendMessagesHelper.getInstance(currentAccount).sendMessage(params);
+                } else {
+                    purpleTranscript.sent = true;
+                    org.telegram.messenger.purple.PurpleVoiceTranscriptSend.send(currentAccount, params, purpleTranscript.plan);
+                }
                 if (delegate != null) {
                     delegate.onMessageSend(null, notify, scheduleDate, scheduleRepeatPeriod, payStars);
                 }
@@ -11958,7 +12028,9 @@ public class ChatActivityEnterView extends FrameLayout implements
             updateSendButtonPaid();
         };
         if (allowConfirmFinal) {
-            boolean alertShown = AlertsCreator.ensurePaidMessageConfirmation(currentAccount, dialog_id, getMessagesCount(), starsPrice -> sendMessageInternal(notify, scheduleDate, scheduleRepeatPeriod, starsPrice, false), payStars);
+            final int count = getMessagesCount() + (purpleTranscript == null ? 0 : purpleTranscript.plan.followups());
+            boolean alertShown = AlertsCreator.ensurePaidMessageConfirmation(currentAccount, dialog_id, count,
+                confirmed, payStars);
             if (alertShown && sendButtonVisible) {
                 if (isInVideoMode()) {
                     if (delegate.isVideoRecordingPaused())
@@ -18230,6 +18302,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             if (guid != recordingGuid) {
                 return;
             }
+            purpleVoiceTranscript.reset();
             pausePreviewPendingUntil = 0; // [VOICE-PAUSE-FLICKER]
             if (recordingAudioVideo) {
                 recordingAudioVideo = false;
@@ -18261,6 +18334,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             if (guid != recordingGuid) {
                 return;
             }
+            purpleVoiceTranscript.reset();
             boolean audio = (Boolean) args[1];
             isInVideoMode = !audio;
             if (audioVideoSendButton != null) {
@@ -18290,6 +18364,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 }, wait + 16);
             }
         } else if (id == NotificationCenter.recordResumed) {
+            purpleVoiceTranscript.reset();
             pausePreviewPendingUntil = 0; // [VOICE-PAUSE-FLICKER]
             audioToSend = null;
             videoToSendMessageObject = null;
@@ -18397,6 +18472,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                         }
                     }
                     updateRecordInterface(RECORD_STATE_PREPARING, !fromDraft);
+                    purpleVoiceTranscript.previewReady();
                     if (fromDraft && org.telegram.ui.VoiceLive.VoiceLive.isFieldMode()) {
                         // [VOICE-FIELD-KEEP] user 11-14: back in the chat the draft's bar popped in (it loads a moment after
                         // the chat opens, unanimated) — it now fades / rises in, and the field's text comes up on the same frame

@@ -151,6 +151,27 @@ The after-voice queue and music-return choices are described in
 
 ### Media recording
 
+**Send voice and text.** With live transcription enabled, the microphone button
+beside Send as text sends the recording with the displayed transcript as its
+caption. It works in the live transcript overlay and the field, including
+edits made in the field and the paused voice preview. Long-press for silent or
+scheduled sending where those options are available. The button waits for text
+to appear and is disabled while an enhancement is pending.
+
+When a caption cannot hold the transcript, Purple sends the voice first and
+replies to it with the text. Long transcripts split at paragraph, line, or word
+boundaries where possible. If the transcript needs more than three parts, the
+reply carries it in a text file. Chats with active slow mode require the
+transcript to fit in the caption for immediate sending. The action is hidden
+when text or voice sending is restricted or the recording is view-once.
+
+The VoiceLive views add the action beside Telegram's text-send control.
+`ChatActivityEnterView` routes it through the ordinary voice preview send,
+including audio trimming and send options. Acknowledgement hooks in
+`SendMessagesHelper` and `SecretChatHelper` let the fallback reply to the voice
+after delivery and chain subsequent parts.
+
+
 The design is [docs/media-recording-design.md](docs/media-recording-design.md)
 (F6-F11 and extras). Android carries the voice continuity dock (F7/F8), the
 in-chat round bubble fallback (F6), F9 and F10. See

@@ -56,6 +56,8 @@ public class VoiceLiveController implements DictationRecognizer.Listener, VoiceL
         void applyEdit(String text, long delayMs);
         /** Cancel the voice now; after {@code delayMs} send {@code text} as a text message through the composer's send path. */
         void applySend(String text, long delayMs);
+        default boolean canSendVoiceAndText() { return false; }
+        default void sendVoiceAndText(String text, View optionsAnchor) {}
         /** [VOICE-FIELD-SEND-PREVIEW] the composer's send preview for {@code text}; {@code handOff} runs right before
          *  it is sent from there (the voice and the field go) */
         default void showSendPreview(String text, Runnable handOff, VoiceFieldOverlay field) {}
@@ -127,6 +129,15 @@ public class VoiceLiveController implements DictationRecognizer.Listener, VoiceL
     private DictationRecognizer recognizer;
     private VoiceLiveOverlay overlay;
     private String text = "";
+    private final PurpleVoiceTranscriptButton.Actions purpleTranscriptActions = new PurpleVoiceTranscriptButton.Actions() {
+        @Override public boolean allowed() { return state != IDLE && host.canSendVoiceAndText(); }
+        @Override public boolean ready() {
+            return allowed() && !styling && (overlay == null || !overlay.isTranscriptBusy()) && !text.trim().isEmpty();
+        }
+        @Override public void send(View optionsAnchor) {
+            if (ready()) host.sendVoiceAndText(text.trim(), optionsAnchor);
+        }
+    };
     private boolean recognizerDone;
     private long preparedAt, liveAt;
 
@@ -511,7 +522,7 @@ public class VoiceLiveController implements DictationRecognizer.Listener, VoiceL
         final ViewGroup root = host.getRoot();
         if (root == null) return;
         if (fieldOverlay == null) {
-            fieldOverlay = new VoiceFieldOverlay(context, host.getResourcesProvider(), new VoiceFieldOverlay.Delegate() {
+            fieldOverlay = new VoiceFieldOverlay(context, purpleTranscriptActions, host.getResourcesProvider(), new VoiceFieldOverlay.Delegate() {
                 private final int[] a = new int[2], b = new int[2];
                 @Override public boolean getFieldFrame(android.graphics.RectF out, boolean paused) {
                     if (fieldOverlay == null || !host.getFieldFrame(out, paused)) return false;
@@ -1418,7 +1429,7 @@ public class VoiceLiveController implements DictationRecognizer.Listener, VoiceL
         final ViewGroup root = host.getRoot();
         if (root == null) return;
         if (overlay == null) {
-            overlay = new VoiceLiveOverlay(context, host.getResourcesProvider(), this);
+            overlay = new VoiceLiveOverlay(context, purpleTranscriptActions, host.getResourcesProvider(), this);
         }
         final View composer = host.getComposerChild();
         int index = composer != null && composer.getParent() == root ? root.indexOfChild(composer) : -1;

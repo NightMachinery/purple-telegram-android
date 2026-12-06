@@ -64,7 +64,8 @@ import org.telegram.ui.Components.CubicBezierInterpolator;
 import java.util.ArrayList;
 
 @SuppressLint("ViewConstructor")
-public class VoiceLiveOverlay extends View {
+public class VoiceLiveOverlay extends android.widget.FrameLayout {
+    private final PurpleVoiceTranscriptButton purpleTranscriptButton;
 
     public interface Delegate {
         void onEditClick();
@@ -268,8 +269,10 @@ public class VoiceLiveOverlay extends View {
     private VelocityTracker velocity;
     private final int touchSlop;
 
-    public VoiceLiveOverlay(Context context, Theme.ResourcesProvider rp, Delegate delegate) {
+    public VoiceLiveOverlay(Context context, PurpleVoiceTranscriptButton.Actions purpleActions, Theme.ResourcesProvider rp, Delegate delegate) {
         super(context);
+        setWillNotDraw(false);
+        purpleTranscriptButton = new PurpleVoiceTranscriptButton(this, purpleActions);
         this.rp = rp;
         this.delegate = delegate;
         touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
@@ -956,6 +959,10 @@ public class VoiceLiveOverlay extends View {
     // ---------------------------------------------------------------- [VOICE-LIVE-REVIEW] restyle in place
 
     private boolean busy, rebuildWave;
+
+    boolean isTranscriptBusy() {
+        return busy;
+    }
     private long busyStart, rebuildStart;
     private StaticLayout oldLayout;
     private final ArrayList<float[]> dust = new ArrayList<>(); // x, y, vx, vy, born, life, colour, size
@@ -1116,7 +1123,7 @@ public class VoiceLiveOverlay extends View {
         for (int i = 0; i < pressT.length; i++) pressT[i] = ease(pressT[i], dt, pressed == i ? 1f : 0f, pressed == i ? 40 : 70);
         revertK = ease(revertK, dt, styleIcon != null && !busy ? 1f : 0f, 90);
         // user 11-13: two separate glass pills, left under the text — [Edit | ⌄] (⌄ = AI styles) and [Send as text]
-        final float editW = labelPaint.measureText(pillLabel()), sendW = labelPaint.measureText(sendLabel);
+        final float editW = labelPaint.measureText(pillLabel());
         // user 11-13: the Enhance pill's metrics — label, 12, divider 1 × 18, 8, ⌃ 14, 10
         final float left = columnLeft(w) - dp(2), menuW = dp(1) + dp(8) + dp(14) + dp(10) + (styleIcon != null ? dp(4) : 0); // user 11-13: a couple of px left; a style's icon gets a bit more room on its right
         // user 11-13: the pill's width glides ("Edit" → "Viking ⟳" → "Viking"): the ⌃ and the divider used to jump = a blink
@@ -1129,7 +1136,13 @@ public class VoiceLiveOverlay extends View {
         final float rvW = islandH * revertK;
         revertRect.set(editRect.right + dp(8), islandTop, editRect.right + dp(8) + islandH, islandTop + islandH);
         final float sendL = editRect.right + dp(8) + (rvW + dp(8)) * revertK;
-        sendRect.set(sendL, islandTop, sendL + sendW + dp(32), islandTop + islandH);
+        final int purpleReserve = purpleTranscriptButton.reserve();
+        final CharSequence displayedSend = purpleReserve == 0 ? sendLabel
+            : android.text.TextUtils.ellipsize(sendLabel, labelPaint, Math.max(dp(24),
+                w - dp(12) - sendL - dp(32) - purpleReserve), android.text.TextUtils.TruncateAt.END);
+        sendRect.set(sendL, islandTop, sendL + labelPaint.measureText(displayedSend.toString()) + dp(32), islandTop + islandH);
+        purpleTranscriptButton.update(sendRect, 0, islandDy, w - dp(8), false,
+            showing && vIsland > .7f && pillsT > .7f, accent);
         island.set(editRect.left, islandTop, sendRect.right, islandTop + islandH);
         if (vIsland <= 0.001f) return;
         // user 11-13: no pills before there's text; with the first words they open from 60 % with a soft overshoot
@@ -1181,7 +1194,7 @@ public class VoiceLiveOverlay extends View {
         final float ss = 1f - .05f * pressT[1];
         canvas.scale(ss, ss, sendRect.centerX(), sendRect.centerY());
         drawGlassPill(canvas, sendRect, pressT[1], alpha * sendK, ss);
-        drawLabel(canvas, sendLabel, sendRect.left + dp(16), sendRect.centerY(), fg, contentA * sendK); // user 11-13: no blue label
+        drawLabel(canvas, displayedSend.toString(), sendRect.left + dp(16), sendRect.centerY(), fg, contentA * sendK); // user 11-13: no blue label
         canvas.restore();
         }
         canvas.restore();

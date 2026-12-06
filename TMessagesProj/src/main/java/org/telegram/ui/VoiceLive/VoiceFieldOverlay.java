@@ -48,7 +48,8 @@ import org.telegram.ui.Dictation.DictationGlow;
 import java.util.List;
 
 @SuppressLint("ViewConstructor")
-public class VoiceFieldOverlay extends View {
+public class VoiceFieldOverlay extends android.widget.FrameLayout {
+    private final PurpleVoiceTranscriptButton purpleTranscriptButton;
 
     private static final float NIGHT_STROKE = .70f, NIGHT_GLOW = .60f, NIGHT_SATURATION = .85f;
 
@@ -189,8 +190,10 @@ public class VoiceFieldOverlay extends View {
         }
     }
 
-    public VoiceFieldOverlay(Context context, Theme.ResourcesProvider rp, Delegate delegate) {
+    public VoiceFieldOverlay(Context context, PurpleVoiceTranscriptButton.Actions purpleActions, Theme.ResourcesProvider rp, Delegate delegate) {
         super(context);
+        setWillNotDraw(false);
+        purpleTranscriptButton = new PurpleVoiceTranscriptButton(this, purpleActions);
         this.rp = rp;
         this.delegate = delegate;
         aiIcon = new AiButtonDrawable(context);
@@ -704,6 +707,7 @@ public class VoiceFieldOverlay extends View {
 
         visT = shown ? Math.min(1f, visT + dt / .30f) : Math.max(0f, visT - dt / .26f); // user 11-25: 170 → 260 ms (a delete read abrupt; the cancel's linger came from the late start, fixed at the tap)
         if (!shown && visT <= 0f) {
+            purpleTranscriptButton.setVisibility(INVISIBLE);
             delegate.onMicLine(Float.NaN, 0);
             lastFrame = 0;
             haveFrame = false;
@@ -724,7 +728,7 @@ public class VoiceFieldOverlay extends View {
 
         // ---- geometry
         final boolean editingNow0 = delegate.getEditContentHeight() >= 0;
-        final float padTarget = dp(16) + (paused && (editingNow0 || !shownText.isEmpty()) ? SEND_IN + 2 * SEND_R + dp(8) - dp(16) : 0);
+        final float padTarget = dp(16) + (paused && (editingNow0 || !shownText.isEmpty()) ? SEND_IN + 2 * SEND_R + dp(8) - dp(16) + purpleTranscriptButton.reserve() : 0);
         if (delegate.getFieldFrame(frame, paused)) {
             if (!haveFrame) {
                 curL = wToL = frame.left;
@@ -1145,6 +1149,9 @@ public class VoiceFieldOverlay extends View {
             sendTextRect.setEmpty();
             sendTextT = 0f;
         }
+
+        purpleTranscriptButton.update(paused ? send : sendTextRect, 0, 0, field.right,
+            paused, shown && (paused ? !previewSendHidden : sendTextT > .7f), themeSendSig);
 
         final boolean animating = visT < 1f || !shown || listenT > .01f || pausedT > 0f && pausedT < 1f || fadesRunning() || oldLayout != null
             || Math.abs(sendT - (paused && hasText ? 1f : 0f)) > .01f || editingNow || busyT > .01f || rbActive || rbTail || tmActive || rbGlowT > .01f || sendBusyV > .01f || rbDust.isAlive()
