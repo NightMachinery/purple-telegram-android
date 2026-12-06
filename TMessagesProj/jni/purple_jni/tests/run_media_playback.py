@@ -110,7 +110,7 @@ assert text.count(timer_play) == 1 and text.count(timer_update) == 1, 'MusicPlay
 seek_text = text.replace(timer_play, '').replace(timer_update, '')
 media_key_hooks = [
     'import org.telegram.messenger.purple.PurpleMediaKeys;',
-    'mediaSession = new PurpleMediaKeys.Session(this, "telegramAudioPlayer", PurpleMediaKeys.PLAYER);',
+    'mediaSession = new PurpleMediaKeys.Session(getApplicationContext(), "telegramAudioPlayer", PurpleMediaKeys.PLAYER);',
     'mediaSession.setCallback(new PurpleMediaKeys.Callback(PurpleMediaKeys.PLAYER) {',
 ]
 for hook in media_key_hooks:

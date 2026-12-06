@@ -161,6 +161,7 @@ def prepare(repo, output):
      MessagesController getMessagesController(){return MessagesController.INSTANCE;}
      void showDialog(Object v){}boolean hasHiddenArchive(){return false;}void showDoneItem(boolean v){}
      void showScrollbars(boolean v){}void checkListLoad(ViewPage p){}
+     void updateUnreadOnlyBanner(boolean animated){}void updateUnreadOnlyBanner(int position,boolean animated){}
      void updateFilterTabsVisibility(boolean a){filterTabsView.visibility=canShowFilterTabsView?View.VISIBLE:View.GONE;}
      void updateCounters(boolean v){if(onCounters!=null){Runnable r=onCounters;onCounters=null;r.run();}}
      class ContentView {int startedTrackingX;ContentView getParent(){return this;}void requestDisallowInterceptTouchEvent(boolean v){}
