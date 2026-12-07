@@ -684,6 +684,19 @@ stores the characters entered without conversion. The fallback also works for
 older MD5 passcodes; after a successful unlock, migration to salted SHA-256
 hashes the candidate that matched.
 
+### Passcode auto-lock during calls
+
+An established one-to-one call, group video chat or livestream pauses the
+passcode auto-lock timer. Muted participants and reconnecting calls that
+already connected count as active. When the call ends while Purple is paused,
+the full auto-lock timeout starts again. Ringing and waiting to connect use
+the ordinary timeout. You can still lock Purple manually during a call.
+
+`VoIPService` forwards changes in connection state and service teardown to
+`PurpleCallLock`. `AndroidUtilities.needShowPasscode()` consults the helper
+for expired idle timers. Launch, Bubble and External Action activities use
+the helper to schedule their background auto-lock checks.
+
 ### Work Mode
 
 `DialogsActivity` keeps its existing Purple hooks at their original action and

@@ -4459,6 +4459,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			conference.destroy();
 		}
 		super.onDestroy();
+		org.telegram.messenger.purple.PurpleCallLock.onCallStateChanged(this, STATE_ENDED);
 		sharedInstance = null;
 		FileLog.e("(5) set sharedInstance = null");
 		Arrays.fill(mySource, 0);
@@ -5100,6 +5101,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			FileLog.d("== Call " + getCallID() + " state changed to " + state + " ==");
 		}
 		currentState = state;
+		org.telegram.messenger.purple.PurpleCallLock.onCallStateChanged(this, state);
 		if (currentState == STATE_ESTABLISHED) {
 			destroyConverting();
 		}

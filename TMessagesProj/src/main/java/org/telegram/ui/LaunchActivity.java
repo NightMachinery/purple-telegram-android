@@ -8471,7 +8471,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                 if (BuildVars.LOGS_ENABLED) {
                     FileLog.d("schedule app lock in " + (((long) SharedConfig.autoLockIn) * 1000 + 1000));
                 }
-                AndroidUtilities.runOnUIThread(lockRunnable, ((long) SharedConfig.autoLockIn) * 1000 + 1000);
+                org.telegram.messenger.purple.PurpleCallLock.scheduleAutoLock(lockRunnable);
             }
         } else {
             SharedConfig.lastPauseTime = 0;
