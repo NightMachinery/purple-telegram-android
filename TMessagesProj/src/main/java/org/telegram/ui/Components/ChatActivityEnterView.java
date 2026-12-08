@@ -4407,7 +4407,8 @@ public class ChatActivityEnterView extends FrameLayout implements
                         if (!hasRecordVideo || calledRecordRunnable) {
                             startedDraggingX = -1;
                             if (hasRecordVideo && isInVideoMode()) {
-                                if (AlertsCreator.needsPaidMessageAlert(currentAccount, dialog_id)) {
+                                if (!org.telegram.messenger.purple.PurpleRecordingDock.defersLongRoundPayment(currentAccount, recordingGuid)
+                                        && AlertsCreator.needsPaidMessageAlert(currentAccount, dialog_id)) {
                                     if (slideText != null) {
                                         slideText.setEnabled(false);
                                     }
@@ -4554,7 +4555,8 @@ public class ChatActivityEnterView extends FrameLayout implements
                         } else if (!hasRecordVideo || calledRecordRunnable) {
                             startedDraggingX = -1;
                             if (hasRecordVideo && isInVideoMode()) {
-                                if (AlertsCreator.needsPaidMessageAlert(currentAccount, dialog_id)) {
+                                if (!org.telegram.messenger.purple.PurpleRecordingDock.defersLongRoundPayment(currentAccount, recordingGuid)
+                                        && AlertsCreator.needsPaidMessageAlert(currentAccount, dialog_id)) {
                                     if (slideText != null) {
                                         slideText.setEnabled(false);
                                     }
@@ -12067,7 +12069,8 @@ public class ChatActivityEnterView extends FrameLayout implements
             }
             updateSendButtonPaid();
         };
-        if (allowConfirmFinal) {
+        if (allowConfirmFinal && !(videoToSendMessageObject != null
+                && org.telegram.messenger.purple.PurpleRecordingDock.defersLongRoundPayment(currentAccount, recordingGuid))) {
             final int count = getMessagesCount() + (purpleTranscript == null ? 0 : purpleTranscript.plan.followups());
             boolean alertShown = AlertsCreator.ensurePaidMessageConfirmation(currentAccount, dialog_id, count,
                 confirmed, payStars);

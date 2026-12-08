@@ -359,10 +359,19 @@ public final class PurpleRecordingDock {
         if (valid(generation)) send(generation);
     }
 
+    public static boolean defersLongRoundPayment(int account, int guid) {
+        return state.round && state.matches(account, guid)
+                && state.duration(SystemClock.elapsedRealtime()) > PurpleLongRoundPlan.PART_MS;
+    }
+
     private static void paidSend(long generation, boolean notify, int date) {
         if (!valid(generation)) return;
-        AlertsCreator.ensurePaidMessageConfirmation(state.account, state.dialog, 1,
-                stars -> sendApproved(generation, notify, date, stars));
+        if (defersLongRoundPayment(state.account, state.guid)) {
+            sendApproved(generation, notify, date, 0);
+        } else {
+            AlertsCreator.ensurePaidMessageConfirmation(state.account, state.dialog, 1,
+                    stars -> sendApproved(generation, notify, date, stars));
+        }
     }
 
     private static void sendApproved(long generation, boolean notify, int date, long stars) {

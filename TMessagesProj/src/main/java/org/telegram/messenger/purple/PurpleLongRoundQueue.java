@@ -5,7 +5,7 @@ public final class PurpleLongRoundQueue {
     public int attempted, queued;
     private boolean confirmed, stopped;
     public PurpleLongRoundQueue(int count) {
-        if (count < 1 || count > 6) throw new IllegalArgumentException("count");
+        if (count < 1 || count > PurpleLongRoundPlan.MAX_PARTS) throw new IllegalArgumentException("count");
         this.count = count;
     }
     public boolean confirm() {

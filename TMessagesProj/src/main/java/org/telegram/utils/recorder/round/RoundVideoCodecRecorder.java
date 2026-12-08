@@ -8,6 +8,7 @@ import android.media.MediaCodecInfo;
 import android.media.MediaFormat;
 import android.media.MediaRecorder;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Process;
 import android.os.SystemClock;
 import android.view.Surface;
@@ -81,6 +82,8 @@ final class RoundVideoCodecRecorder implements RoundVideoGlProcessor.FrameTiming
     private long firstAudioPtsUs;
     private long lastAudioPtsUs;
     private long lastKeyframePtsUs;
+    private long lastSyncRequestUs;
+    private boolean syncRequestUnavailable;
     private long maximumKeyframeIntervalUs;
     private int videoKeyframes;
     private int nonMonotonicVideoPts;
@@ -259,6 +262,8 @@ final class RoundVideoCodecRecorder implements RoundVideoGlProcessor.FrameTiming
         firstVideoPtsUs = lastVideoPtsUs = Long.MIN_VALUE;
         firstAudioPtsUs = lastAudioPtsUs = Long.MIN_VALUE;
         lastKeyframePtsUs = Long.MIN_VALUE;
+        lastSyncRequestUs = Long.MIN_VALUE;
+        syncRequestUnavailable = false;
         maximumKeyframeIntervalUs = 0;
         videoKeyframes = 0;
         nonMonotonicVideoPts = nonMonotonicAudioPts = 0;
@@ -356,6 +361,7 @@ final class RoundVideoCodecRecorder implements RoundVideoGlProcessor.FrameTiming
                             videoBuffers++;
                             videoBytes += info.size;
                             recordSampleStats(true, info);
+                            requestSyncIfLate(info.presentationTimeUs);
                             recordCodecLatency(info.presentationTimeUs);
                             writeSample(true, videoCodec.getOutputBuffer(index), info);
                         } else {
@@ -371,6 +377,23 @@ final class RoundVideoCodecRecorder implements RoundVideoGlProcessor.FrameTiming
             else diagnostics.error("video drain failed while stopping", e);
         } finally {
             onWorkerExited();
+        }
+    }
+
+    private void requestSyncIfLate(long ptsUs) {
+        if (stopping || syncRequestUnavailable || lastKeyframePtsUs == Long.MIN_VALUE
+                || ptsUs - lastKeyframePtsUs < 1_000_000
+                || lastSyncRequestUs != Long.MIN_VALUE && ptsUs - lastSyncRequestUs < 1_000_000) {
+            return;
+        }
+        lastSyncRequestUs = ptsUs;
+        final Bundle parameters = new Bundle();
+        parameters.putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0);
+        try {
+            videoCodec.setParameters(parameters);
+        } catch (IllegalArgumentException | IllegalStateException failure) {
+            syncRequestUnavailable = true;
+            diagnostics.error("periodic video sync request refused", failure);
         }
     }
 

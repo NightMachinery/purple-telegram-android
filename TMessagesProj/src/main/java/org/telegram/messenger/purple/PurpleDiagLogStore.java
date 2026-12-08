@@ -141,6 +141,8 @@ public final class PurpleDiagLogStore {
             "long_work", "cancelled",
             "long_copy_cleanup", "long_prepare", "long_reject", "long_range", "long_convert", "long_metadata",
             "long_format", "long_track", "long_duration", "part", "track",
+            "long_timing", "stream_copy", "reencode", "source_ready", "copy_plan", "part_ready", "part_send", "part_queued",
+            "phase_s", "phase_ms", "phase_us",
             "exception", "avc", "aac", "conversion", "metadata",
             "metadata_release", "track_format", "track_scan", "track_unselect", "extractor_open",
             "extractor_release", "inspect_duration", "source_inspect", "selection", "space",

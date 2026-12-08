@@ -16,6 +16,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import java.security.MessageDigest;
 
 public final class PurpleLongRoundMedia {
@@ -52,7 +54,7 @@ public final class PurpleLongRoundMedia {
         private final PurpleMediaTrace.Take trace = PurpleMediaTrace.operation("split");
         private final List<File> owned = new ArrayList<>();
         private final long deadline = SystemClock.elapsedRealtime() + 30 * 60_000L;
-        private void check() throws IOException {
+        void check() throws IOException {
             final boolean cancelledNow = cancelled.get();
             final boolean expired = !cancelledNow && SystemClock.elapsedRealtime() > deadline;
             if (cancelledNow || expired) {
@@ -61,13 +63,13 @@ public final class PurpleLongRoundMedia {
                 throw new IOException("cancelled");
             }
         }
-        private File create(File directory) throws IOException {
+        private synchronized File create(File directory) throws IOException {
             check();
             final File file = File.createTempFile("purple-long-", ".mp4", directory);
             owned.add(file);
             return file;
         }
-        public void discard() {
+        public synchronized void discard() {
             boolean cleared = true;
             for (File file : owned) if (file.exists() && !file.delete()) {
                 cleared = false;
@@ -76,15 +78,15 @@ public final class PurpleLongRoundMedia {
             trace.event(PurpleMediaTrace.Step.SPLIT_CLEANUP, cleared);
             owned.clear();
         }
-        public void handed(File file) { owned.remove(file); }
+        public synchronized void handed(File file) { owned.remove(file); }
     }
     private PurpleLongRoundMedia() { }
 
     public static Facts inspect(File file, boolean part) throws Exception {
-        return inspect(file, part, -1);
+        return inspect(file, part, -1, -1);
     }
 
-    private static Facts inspect(File file, boolean part, int partIndex) throws Exception {
+    private static Facts inspect(File file, boolean part, int partIndex, long copiedVideoEndUs) throws Exception {
         String stage = "media";
         try {
             if (!file.isFile() || file.length() == 0 || file.length() > 256L * 1024 * 1024) {
@@ -171,6 +173,10 @@ public final class PurpleLongRoundMedia {
                         if (intervalUs <= 200_000 && trackDurationUs >= previous && trackDurationUs <= 60_000_000L) {
                             endUs = Math.min(trackDurationUs, previous + intervalUs);
                         }
+                        if (track == video && copiedVideoEndUs >= 0
+                                && Math.abs(trackDurationUs - copiedVideoEndUs) <= 1000) {
+                            endUs = trackDurationUs;
+                        }
                         if ((trackDurationUs >= 0 && trackDurationUs < previous) || endUs - first < (duration - 200) * 1000) {
                             PurpleLongRoundDiagnostics.track(partIndex, track, kind, "missing_samples", duration, first, previous, previous, count, sync, true);
                             throw new IOException("missing samples");
@@ -203,91 +209,93 @@ public final class PurpleLongRoundMedia {
 
     public static List<Output> prepare(File source, File directory, boolean circles,
             long requestedStartUs, long requestedEndUs, Work work) throws Exception {
+        final List<Output> outputs = new ArrayList<>();
+        prepare(source, directory, circles, requestedStartUs, requestedEndUs, work, count -> { }, outputs::add);
+        return outputs;
+    }
+
+    public static void prepare(File source, File directory, boolean circles,
+            long requestedStartUs, long requestedEndUs, Work work, IntConsumer planned,
+            Consumer<Output> ready) throws Exception {
         PurpleMediaTrace.Take previousTrace = PurpleMediaTrace.enter(work.trace);
         work.trace.event(PurpleMediaTrace.Step.SPLIT_CREATED);
+        final long began = SystemClock.elapsedRealtime();
         String stage = "source_inspect";
         int partIndex = -1;
         try {
+            work.check();
             final Facts facts = inspect(source, false);
             stage = "selection";
             final PurpleLongRoundSelection selection = new PurpleLongRoundSelection(facts.durationMs, requestedStartUs, requestedEndUs);
-            final PurpleLongRoundPlan plan = new PurpleLongRoundPlan(selection.durationMs());
+            final int count = circles ? new PurpleLongRoundPlan(selection.durationMs()).count : 1;
+            planned.accept(count);
+
             stage = "space";
             final long budget = source.length() + selection.durationMs() * 1_500_000L / 8000;
             if (directory.getUsableSpace() < RESERVE + budget * 2) throw new IOException("space");
             stage = "source_digest";
             final byte[] before = digest(source, work);
-            final List<Output> outputs = new ArrayList<>();
-            if (!circles && selection.full(facts.durationMs)) {
-                partIndex = 0; stage = "copy";
-                final File copy = work.create(directory);
-                PurpleRecordingFiles.copy(source, copy);
-                work.check();
-                stage = "copy_digest";
-                if (!Arrays.equals(before, digest(copy, work))) throw new IOException("copy");
-                outputs.add(new Output(copy, inspect(copy, false), false));
-            } else {
-                final int count = circles ? plan.count : 1;
-                for (int i = 0; i < count; i++) {
-                    partIndex = i; stage = "work_check";
+            stage = "copy_plan";
+            long[] cuts = null;
+            if (circles) {
+                try {
+                    cuts = PurpleLongRoundCopy.boundaries(source, selection, count, work);
+                } catch (Exception failure) {
                     work.check();
-                    stage = "space";
-                    if (directory.getUsableSpace() < RESERVE + budget) throw new IOException("space");
-                    stage = "create";
-                    final File file = work.create(directory);
-                    final long start = selection.startUs(i, count), end = selection.endUs(i, count);
-                    stage = "conversion_setup";
-                    PurpleLongRoundDiagnostics.range(i, start, end);
-                    final VideoEditedInfo info = new VideoEditedInfo();
-                    info.roundVideo = circles; info.muted = facts.audioTrack < 0 && !circles;
-                    final MediaCodecVideoConvertor.ConvertVideoParams params = MediaCodecVideoConvertor.ConvertVideoParams.of(
-                            source.getAbsolutePath(), file, 0, facts.rotation, false, facts.width, facts.height,
-                            facts.width, facts.height, 30, 1_200_000, 0, start, end, -1, true,
-                            (end - start + 999) / 1000, new MediaController.VideoConvertorListener() {
-                                @Override public boolean checkConversionCanceled() {
-                                    return work.cancelled.get() || SystemClock.elapsedRealtime() > work.deadline;
-                                }
-                                @Override public void didWriteData(long size, float progress) { }
-                            }, info);
-                    final AudioInput audio = facts.audioTrack >= 0
-                            ? new PurpleLongRoundAudioInput(source.getAbsolutePath(), facts.audioTrack)
-                            : circles ? new BlankAudioInput(end - start) : null;
-                    params.purpleAudioInput = audio; params.purpleAudioDurationUs = end - start;
-                    stage = "conversion";
-                    try {
-                        final boolean error = new MediaCodecVideoConvertor().convertVideo(params);
-                        PurpleLongRoundDiagnostics.conversion(i, error);
-                        if (error) throw new IOException("conversion");
-                    } finally {
-                        final String previousStage = stage; stage = "audio_release";
-                        if (audio != null) audio.release();
-                        stage = previousStage;
-                    }
-                    stage = "work_check";
-                    work.check();
-                    stage = "part_inspect";
-                    final Facts actual = inspect(file, circles, i);
-                    stage = "output_audio";
-                    if ((actual.audioTrack >= 0) != (facts.audioTrack >= 0 || circles)) {
-                        PurpleLongRoundDiagnostics.reject(stage, i, "output_audio");
-                        throw new IOException("output audio");
-                    }
-                    stage = "part_duration";
-                    PurpleLongRoundDiagnostics.duration(stage, i, actual.durationMs,
-                            circles ? (plan.endUs(i) - plan.startUs(i) + 999) / 1000 : selection.durationMs());
-                    if (circles) plan.validatePart(i, actual.durationMs);
-                    else if (Math.abs(actual.durationMs - selection.durationMs()) > 150) throw new IOException("selected duration");
-                    outputs.add(new Output(file, actual, circles));
+                    PurpleLongRoundDiagnostics.failure(stage, -1, failure);
                 }
             }
-            stage = "final_digest";
-            if (!Arrays.equals(before, digest(source, work))) {
-                PurpleLongRoundDiagnostics.reject(stage, partIndex, "source_changed");
-                throw new IOException("source changed");
+            PurpleLongRoundDiagnostics.timing("source_ready", -1, began);
+
+            for (int i = 0; i < count; i++) {
+                partIndex = i;
+                final long partBegan = SystemClock.elapsedRealtime();
+                stage = "space";
+                if (directory.getUsableSpace() < RESERVE + budget) throw new IOException("space");
+                stage = "create";
+                final File file = work.create(directory);
+                final long start = cuts == null ? selection.startUs(i, count) : cuts[i];
+                final long end = cuts == null ? selection.endUs(i, count) : cuts[i + 1];
+                final long expectedMs = (end - start + 999) / 1000;
+                PurpleLongRoundDiagnostics.range(i, start, end);
+
+                Facts actual = null;
+                if (cuts != null) {
+                    stage = "stream_copy";
+                    try {
+                        final long videoEnd = PurpleLongRoundCopy.write(source, file, facts, start, end, work);
+                        actual = validateOutput(file, circles, i, expectedMs, facts.audioTrack >= 0, videoEnd);
+                        PurpleLongRoundDiagnostics.timing("stream_copy", i, partBegan);
+                    } catch (Exception failure) {
+                        work.check();
+                        PurpleLongRoundDiagnostics.failure(stage, i, failure);
+                        if (!file.delete()) throw new IOException("copy cleanup");
+                    }
+                }
+                if (!circles && selection.full(facts.durationMs)) {
+                    stage = "copy";
+                    PurpleRecordingFiles.copy(source, file);
+                    stage = "copy_digest";
+                    if (!Arrays.equals(before, digest(file, work))) throw new IOException("copy");
+                    actual = inspect(file, false);
+                } else if (actual == null) {
+                    stage = "reencode";
+                    PurpleLongRoundDiagnostics.timing(stage, i, partBegan);
+                    convert(source, file, facts, circles, start, end, i, work);
+                    stage = "part_duration";
+                    actual = validateOutput(file, circles, i, expectedMs, facts.audioTrack >= 0 || circles, -1);
+                }
+
+                stage = "final_digest";
+                if (!Arrays.equals(before, digest(source, work))) {
+                    PurpleLongRoundDiagnostics.reject(stage, i, "source_changed");
+                    throw new IOException("source changed");
+                }
+                stage = "final_check";
+                work.check();
+                PurpleLongRoundDiagnostics.timing("part_ready", i, began);
+                ready.accept(new Output(file, actual, circles));
             }
-            stage = "final_check";
-            work.check();
-            return outputs;
         } catch (Exception failure) {
             PurpleLongRoundDiagnostics.failure(stage, partIndex, failure);
             throw failure;
@@ -295,6 +303,48 @@ public final class PurpleLongRoundMedia {
             PurpleMediaTrace.leave(previousTrace);
         }
     }
+
+    private static Facts validateOutput(File file, boolean circle, int index, long expectedMs,
+            boolean hasAudio, long copiedVideoEndUs) throws Exception {
+        final Facts actual = inspect(file, circle, index, copiedVideoEndUs);
+        if ((actual.audioTrack >= 0) != hasAudio) {
+            PurpleLongRoundDiagnostics.reject("output_audio", index, "output_audio");
+            throw new IOException("output audio");
+        }
+        PurpleLongRoundDiagnostics.duration("part_duration", index, actual.durationMs, expectedMs);
+        if (Math.abs(actual.durationMs - expectedMs) > 150) {
+            throw new IllegalArgumentException(circle ? "part duration" : "selected duration");
+        }
+        return actual;
+    }
+
+    private static void convert(File source, File file, Facts facts, boolean circles, long start,
+            long end, int part, Work work) throws Exception {
+        final VideoEditedInfo info = new VideoEditedInfo();
+        info.roundVideo = circles; info.muted = facts.audioTrack < 0 && !circles;
+        final MediaCodecVideoConvertor.ConvertVideoParams params = MediaCodecVideoConvertor.ConvertVideoParams.of(
+                source.getAbsolutePath(), file, 0, facts.rotation, false, facts.width, facts.height,
+                facts.width, facts.height, 30, 1_200_000, 0, start, end, -1, true,
+                (end - start + 999) / 1000, new MediaController.VideoConvertorListener() {
+                    @Override public boolean checkConversionCanceled() {
+                        return work.cancelled.get() || SystemClock.elapsedRealtime() > work.deadline;
+                    }
+                    @Override public void didWriteData(long size, float progress) { }
+                }, info);
+        final AudioInput audio = facts.audioTrack >= 0
+                ? new PurpleLongRoundAudioInput(source.getAbsolutePath(), facts.audioTrack)
+                : circles ? new BlankAudioInput(end - start) : null;
+        params.purpleAudioInput = audio; params.purpleAudioDurationUs = end - start;
+        try {
+            final boolean error = new MediaCodecVideoConvertor().convertVideo(params);
+            PurpleLongRoundDiagnostics.conversion(part, error);
+            if (error) throw new IOException("conversion");
+        } finally {
+            if (audio != null) audio.release();
+        }
+        work.check();
+    }
+
     private static byte[] digest(File file, Work work) throws Exception {
         final MessageDigest digest = MessageDigest.getInstance("SHA-256");
         final byte[] bytes = new byte[64 * 1024];

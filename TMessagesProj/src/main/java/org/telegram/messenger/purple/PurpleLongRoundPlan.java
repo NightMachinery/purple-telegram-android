@@ -4,6 +4,7 @@ public final class PurpleLongRoundPlan {
     public static final long CIRCLE_MS = 60_000;
     public static final long PART_MS = 58_000;
     public static final long MAX_MS = 605_000;
+    public static final int MAX_PARTS = (int) ((MAX_MS + PART_MS - 1) / PART_MS);
     public final long durationMs;
     public final int count;
 

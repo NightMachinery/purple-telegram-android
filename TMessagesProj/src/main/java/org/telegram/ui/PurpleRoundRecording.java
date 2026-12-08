@@ -185,7 +185,7 @@ final class PurpleRoundRecording {
             final java.lang.ref.WeakReference<PurpleRoundRecording> owner = new java.lang.ref.WeakReference<>(PurpleRoundRecording.this);
             if (original.durationMs > PurpleLongRoundPlan.PART_MS) {
                 final long selectedStartUs = video.startTime, selectedEndUs = video.endTime;
-                PurpleLongRoundSend.review(chat, original, destination.account, destination.user, destination.dialog,
+                PurpleLongRoundSend.start(chat, original, destination.account, destination.user, destination.dialog,
                         destination.arguments, (output, arguments, paid) ->
                                 SendMessagesHelper.prepareSendingVideo(AccountInstance.getInstance(destination.account),
                                         output.file.getAbsolutePath(), output.info(), media.coverPath, media.coverPhoto,
@@ -195,7 +195,7 @@ final class PurpleRoundRecording {
                                         destination.mono, destination.suggestion), () -> {
                             final PurpleRoundRecording active = owner.get();
                             if (active != null) active.cleanCompose(sourceGeneration, dockGeneration, destination.reply, destination.quote);
-                        }, selectedStartUs, selectedEndUs);
+                        }, selectedStartUs, selectedEndUs, stars);
                 return;
             }
             final java.util.concurrent.atomic.AtomicBoolean approved = new java.util.concurrent.atomic.AtomicBoolean();

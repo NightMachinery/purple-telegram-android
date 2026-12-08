@@ -24,6 +24,7 @@ import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
 import org.telegram.messenger.purple.PurpleGate;
 import org.telegram.messenger.purple.PurpleMediaSave;
+import org.telegram.messenger.purple.PurpleLongRoundPlan;
 import org.telegram.messenger.purple.PurpleRecordingEntry;
 import org.telegram.messenger.purple.PurpleRecordingRegistry;
 import org.telegram.messenger.purple.PurpleRecordingSend;
@@ -208,9 +209,22 @@ public class PurpleRecordingBinActivity extends UniversalFragment {
             labels.add(getString(R.string.PurpleRecordingBinSendOriginal));
             actions.add(() -> sendOriginal(e));
         }
+        if (PurpleLongRoundSend.canCancel(e.id)) {
+            labels.add(getString(R.string.Cancel));
+            actions.add(() -> PurpleLongRoundSend.cancel(e.id));
+        }
+        if (playable && e.round() && e.durationMs > PurpleLongRoundPlan.PART_MS) {
+            if (e.hasChat() && sameAccount(e) && !e.quickReply && !PurpleGate.hiddenEverywhere(e.account, e.dialogId)) {
+                labels.add(getString(R.string.PurpleLongRoundVideo));
+                actions.add(() -> sendItem(e, e.account, e.dialogId, e.topicId, e.replyId, true, false));
+            } else if (!secret && !e.once) {
+                labels.add(getString(R.string.PurpleLongRoundVideoToSaved));
+                actions.add(() -> sendSaved(e, false));
+            }
+        }
         if (playable && !secret && !e.once) {
             labels.add(getString(R.string.PurpleRecordingBinSendSaved));
-            actions.add(() -> sendSaved(e));
+            actions.add(() -> sendSaved(e, true));
             labels.add(getString(R.string.PurpleRecordingSendElsewhere));
             actions.add(() -> sendElsewhere(e));
         }
@@ -247,9 +261,9 @@ public class PurpleRecordingBinActivity extends UniversalFragment {
     @Override
     public void onResume() { super.onResume(); org.telegram.messenger.purple.PurpleLongRoundOriginals.retryPending(); }
 
-    private void sendSaved(PurpleRecordingEntry entry) {
+    private void sendSaved(PurpleRecordingEntry entry, boolean circles) {
         final long self = UserConfig.getInstance(currentAccount).getClientUserId();
-        sendItem(entry, currentAccount, self, 0, 0, false);
+        sendItem(entry, currentAccount, self, 0, 0, false, circles);
     }
 
     /**
@@ -270,11 +284,11 @@ public class PurpleRecordingBinActivity extends UniversalFragment {
             if (e.account == currentAccount) presentFragment(new ChatActivity(args));
             return;
         }
-        sendItem(e, e.account, e.dialogId, e.topicId, e.replyId, true);
+        sendItem(e, e.account, e.dialogId, e.topicId, e.replyId, true, true);
     }
 
-    private void sendItem(PurpleRecordingEntry item, int account, long dialog, long topic, int reply, boolean original) {
-        if (!PurpleLongRoundSend.fromBin(this, item, account, dialog, topic, reply, original, this::sentResult)) {
+    private void sendItem(PurpleRecordingEntry item, int account, long dialog, long topic, int reply, boolean original, boolean circles) {
+        if (!PurpleLongRoundSend.fromBin(this, item, account, dialog, topic, reply, original, circles, this::sentResult)) {
             PurpleRecordingSend.send(item, account, dialog, topic, reply, original, this::sentResult);
         }
     }
@@ -292,7 +306,7 @@ public class PurpleRecordingBinActivity extends UniversalFragment {
             final MessagesStorage.TopicKey key = dids.get(0);
             fragment.finishFragment();
             if (!org.telegram.messenger.purple.PurpleRecordingSendAs.sameUser(account, user)) { sentResult(false); return true; }
-            sendItem(e, account, key.dialogId, key.topicId, 0, false);
+            sendItem(e, account, key.dialogId, key.topicId, 0, false, true);
             return true;
         });
         presentFragment(picker);

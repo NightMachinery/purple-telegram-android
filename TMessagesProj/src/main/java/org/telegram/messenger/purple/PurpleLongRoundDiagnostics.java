@@ -1,5 +1,6 @@
 package org.telegram.messenger.purple;
 
+import android.os.SystemClock;
 import java.io.IOException;
 import java.util.ArrayList;
 
@@ -112,6 +113,14 @@ public final class PurpleLongRoundDiagnostics {
             fields.add(PurpleDiagLog.count("sync", sync));
             fields.add(PurpleDiagLog.flag("monotonic", monotonic));
             emit("long_track", fields);
+        } catch (Throwable ignored) { }
+    }
+
+    public static void timing(String stage, int part, long startedAt) {
+        try {
+            final ArrayList<PurpleDiagLogStore.Field> fields = fields(stage, part);
+            timeMs(fields, "phase", SystemClock.elapsedRealtime() - startedAt);
+            emit("long_timing", fields);
         } catch (Throwable ignored) { }
     }
 
