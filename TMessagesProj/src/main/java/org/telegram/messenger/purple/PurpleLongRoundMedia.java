@@ -30,15 +30,21 @@ public final class PurpleLongRoundMedia {
             this.rotation = rotation; this.audioTrack = audioTrack;
         }
     }
+    private static final class PreparedInfo extends VideoEditedInfo {
+        @Override public boolean needConvert() { return false; }
+    }
+
+    public static VideoEditedInfo infoForQueue(VideoEditedInfo info) {
+        return info instanceof PreparedInfo && !info.roundVideo ? null : info;
+    }
+
     public static final class Output {
         public final File file;
         public final Facts facts;
         public final boolean circle;
         Output(File file, Facts facts, boolean circle) { this.file = file; this.facts = facts; this.circle = circle; }
         public VideoEditedInfo info() {
-            final VideoEditedInfo result = new VideoEditedInfo() {
-                @Override public boolean needConvert() { return false; }
-            };
+            final VideoEditedInfo result = new PreparedInfo();
             result.startTime = result.endTime = -1;
             result.roundVideo = circle; result.muted = facts.audioTrack < 0;
             result.estimatedSize = file.length(); result.estimatedDuration = facts.durationMs;

@@ -33,8 +33,10 @@ its file through the Recording bin.
 For recordings longer than 58 seconds, Send starts preparing circle parts
 in the background. The native Stars confirmation covers the planned message
 count in paid chats. The Recording bin also offers an explicit one-video send.
-That option preserves the full source bytes. Camera2 materializes a preview
-selection before delivery. Purple keeps a separate copy of the full original.
+That option preserves the full source bytes. SendMessagesHelper uses the
+prepared video's track metadata and queues it without edit instructions so
+the uploader reads the finished file. Camera2 materializes a preview selection
+before delivery. Purple keeps a separate copy of the full original.
 
 The splitter balances consecutive intervals around a 58-second planning
 ceiling and uses AVC sync samples for the boundaries. It copies encoded video

@@ -43,7 +43,7 @@ file TMessagesProj/src/main/java/org/telegram/messenger/OpenAttachedMenuBotRecei
 file TMessagesProj/src/main/java/org/telegram/messenger/OpenChatReceiver.java 1 0 1
 file TMessagesProj/src/main/java/org/telegram/messenger/ScreenReceiver.java 4 0 2
 file TMessagesProj/src/main/java/org/telegram/messenger/SecretChatHelper.java 2 0 2
-file TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java 72 19 43
+file TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java 74 20 44
 file TMessagesProj/src/main/java/org/telegram/messenger/SharedConfig.java 3 1 3
 file TMessagesProj/src/main/java/org/telegram/messenger/TelegramMediaSession.java 24 6 13
 file TMessagesProj/src/main/java/org/telegram/messenger/TranslateController.java 4 1 4
