@@ -58,7 +58,11 @@ field's own arguments.
 
 Leaving the chat, backgrounding and locking still pause Camera2. A paused
 round can appear in the strip while the recording chat remains in the
-navigation stack. Pause/Resume and Send use the owning visible chat. When
+navigation stack. Leaving can detach the preview before Camera2 finishes
+pausing. The camera controller stops drawing the preview when it starts closing
+the segment. The GL processor tolerates a lost preview EGL surface during that
+stop, allowing the encoder to finish saving the paused take. Pause/Resume and
+Send use the owning visible chat. When
 navigation destroys the owning chat and camera, their existing teardown
 clears the dock and the Recording bin follows its normal recovery rules.
 

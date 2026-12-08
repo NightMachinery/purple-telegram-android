@@ -18,7 +18,12 @@ session owns the immutable duration cap, deadline, preview and resume admission.
 The progress ring reads the session's maximum. The composer captures the same
 limit and keeps its half-second stop margin. Native encoders stream to disk and
 remuxing uses a bounded 2 MiB sample buffer. Longer takes use more disk space and
-processing time with the same capture codec and resolution.
+processing time with the same capture codec and resolution. When navigation
+pauses a running take, the camera controller and GL processor stop writing to
+the departing preview surface while the recorder drains the segment. The
+encoder uses its own surface. During this stop, an in-flight EGL error for a
+destroyed preview window does not abort the take. Unexpected preview failures
+during capture and encoder errors still follow native recovery.
 
 Host fixtures cover preference isolation, the composer stop boundary, Camera2
 resume eligibility and original-file retention. Device checks cover camera and

@@ -119,6 +119,8 @@ file TMessagesProj/src/main/java/org/telegram/ui/VoiceLive/VoiceLiveOverlay.java
 file TMessagesProj/src/main/java/org/telegram/utils/pip/FloatingHost.java 12 5 4
 file TMessagesProj/src/main/java/org/telegram/utils/pip/PipContent.java 3 0 1
 file TMessagesProj/src/main/java/org/telegram/utils/pip/SystemHost.java 8 1 4
+file TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoCameraController.java 3 2 2
+file TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoGlProcessor.java 20 7 7
 file TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoMp4Writer.java 1 0 1
 file TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoRemuxer.java 1 0 1
 file TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoSession.java 36 3 15

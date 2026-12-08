@@ -102,6 +102,7 @@ public class VoicePreviewCases {
 }""")
     dock = (java_root / 'messenger/purple/PurpleRecordingDock.java').read_text()
     block = runpy.run_path(str(tests / 'lifetime.py'))['block']
+    runpy.run_path(str(tests / 'preview_surface.py'))['run'](java_root, output / 'preview-surface', block)
     native_update = block(enter, '    protected void updateRecordInterface(int recordState, boolean animated)')
     canceled_guard = block(native_update, 'if (recordIsCanceled && recordState == RECORD_STATE_PREPARING)')
     inactive_guard = block(native_update, 'if (recordInterfaceState == 0)')

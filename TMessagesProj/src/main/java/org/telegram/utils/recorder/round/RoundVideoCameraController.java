@@ -598,7 +598,7 @@ final class RoundVideoCameraController {
                 @Override
                 public boolean onSurfaceTextureDestroyed(@NonNull SurfaceTexture surfaceTexture) {
                     diagnostics.log("preview surface destroyed: active=" + active);
-                    if (active) {
+                    if (active && !stopping) {
                         reportError(new IllegalStateException("Preview SurfaceTexture was destroyed"));
                     }
                     return true;
@@ -762,7 +762,8 @@ final class RoundVideoCameraController {
                 diagnostics,
                 0,
                 recorder,
-                callback::onError
+                callback::onError,
+                () -> stopping
         );
         glProcessor.setFirstFrameListener(() -> {
             Handler handler = cameraHandler;

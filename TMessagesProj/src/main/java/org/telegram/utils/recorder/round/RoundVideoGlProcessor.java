@@ -15,6 +15,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.util.concurrent.CountDownLatch;
+import java.util.function.BooleanSupplier;
 
 final class RoundVideoGlProcessor {
 
@@ -48,6 +49,7 @@ final class RoundVideoGlProcessor {
     private Size secondaryInputSize;
     private final Surface outputSurface;
     private final Surface previewOutputSurface;
+    private final BooleanSupplier segmentStopping;
     private final boolean dualInputEnabled;
     private final int outputSize;
     private final boolean compositionEnabled;
@@ -155,7 +157,8 @@ final class RoundVideoGlProcessor {
                 diagnostics,
                 presentationTimeOriginNs,
                 frameTimingListener,
-                errorListener
+                errorListener,
+                () -> false
         );
     }
 
@@ -171,13 +174,15 @@ final class RoundVideoGlProcessor {
             @NonNull RoundVideoDiagnostics diagnostics,
             long presentationTimeOriginNs,
             @Nullable FrameTimingListener frameTimingListener,
-            @Nullable ErrorListener errorListener
+            @Nullable ErrorListener errorListener,
+            @NonNull BooleanSupplier segmentStopping
     ) {
         this.inputSize = inputSize;
         this.primaryInputSize = inputSize;
         this.secondaryInputSize = inputSize;
         this.outputSurface = outputSurface;
         this.previewOutputSurface = previewOutputSurface;
+        this.segmentStopping = segmentStopping;
         this.dualInputEnabled = dualInputEnabled;
         this.outputSize = outputSize;
         this.sourceCropSize = sourceCropSize;
@@ -781,6 +786,7 @@ final class RoundVideoGlProcessor {
 
     private void renderPreviewAndNotify(int cameraTexture, @NonNull float[] matrix) {
         renderPreview(cameraTexture, matrix);
+        if (segmentStopping.getAsBoolean()) return;
         Runnable selectedFrameListener = dualSwitchFrameListener;
         if (selectedFrameListener != null) {
             dualSwitchFrameListener = null;
@@ -789,15 +795,16 @@ final class RoundVideoGlProcessor {
     }
 
     private void renderPreview(int cameraTexture, @NonNull float[] matrix) {
-        if (previewEglSurface == EGL14.EGL_NO_SURFACE || overlayRenderer == null) return;
+        if (previewEglSurface == EGL14.EGL_NO_SURFACE || overlayRenderer == null || segmentStopping.getAsBoolean()) return;
         if (!EGL14.eglMakeCurrent(
                 eglDisplay,
                 previewEglSurface,
                 previewEglSurface,
                 eglContext
         )) {
-            throw new IllegalStateException("Unable to make preview EGL surface current: 0x"
-                    + Integer.toHexString(EGL14.eglGetError()));
+            checkPreviewSurface("Unable to make preview EGL surface current: 0x");
+            makeCurrent();
+            return;
         }
         overlayRenderer.renderPreview(
                 cameraTexture,
@@ -806,10 +813,16 @@ final class RoundVideoGlProcessor {
                 previewOutputHeight
         );
         if (!EGL14.eglSwapBuffers(eglDisplay, previewEglSurface)) {
-            throw new IllegalStateException("Unable to swap preview EGL buffers: 0x"
-                    + Integer.toHexString(EGL14.eglGetError()));
+            checkPreviewSurface("Unable to swap preview EGL buffers: 0x");
         }
         makeCurrent();
+    }
+
+    private void checkPreviewSurface(String failure) {
+        final int error = EGL14.eglGetError();
+        if (!org.telegram.messenger.purple.PurpleRoundPreviewOutput.lostDuringStop(segmentStopping.getAsBoolean(), error)) {
+            throw new IllegalStateException(failure + Integer.toHexString(error));
+        }
     }
 
     private int querySurfaceValue(android.opengl.EGLSurface surface, int attribute) {
