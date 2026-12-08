@@ -8,7 +8,7 @@ def run(root, output):
         p = output / name
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(text)
-    for name in ['PurpleLongRoundPlan', 'PurpleLongRoundSelection', 'PurpleLongRoundMedia', 'PurpleLongRoundQueue', 'PurpleLongRoundAudioInput', 'PurpleRecordingFiles']:
+    for name in ['PurpleLongRoundPlan', 'PurpleLongRoundSelection', 'PurpleLongRoundMedia', 'PurpleLongRoundCopy', 'PurpleLongRoundQueue', 'PurpleLongRoundAudioInput', 'PurpleRecordingFiles']:
         put('org/telegram/messenger/purple/' + name + '.java', (java / ('messenger/purple/' + name + '.java')).read_text())
     for diagnostic in ['PurpleLongRoundDiagnostics','PurpleDiagLogStore']:
         put('org/telegram/messenger/purple/'+diagnostic+'.java', (root/'TMessagesProj/src/main/java/org/telegram/messenger/purple'/(diagnostic+'.java')).read_text())
@@ -22,9 +22,12 @@ def run(root, output):
     put('org/telegram/messenger/MediaController.java', '''package org.telegram.messenger;
       public class MediaController {public interface VideoConvertorListener{boolean checkConversionCanceled();void didWriteData(long size,float progress);}}''')
     put('android/media/MediaFormat.java', '''package android.media; import java.util.*;
-      public class MediaFormat {public static final String KEY_MIME="mime",KEY_DURATION="duration";Map<String,Object> m=new HashMap<>();
+      public class MediaFormat {public static final String KEY_MIME="mime",KEY_DURATION="duration";Map<String,Object> m=new HashMap<>();String source;int track;
        public String getString(String k){return (String)m.get(k);}public long getLong(String k){return (Long)m.get(k);}public boolean containsKey(String k){return m.containsKey(k);}}''')
-    put('android/media/MediaCodec.java', 'package android.media; public class MediaCodec {public static final int BUFFER_FLAG_END_OF_STREAM=4;}')
+    put('android/media/MediaCodec.java', """package android.media; public class MediaCodec {
+       public static final int BUFFER_FLAG_END_OF_STREAM=4,BUFFER_FLAG_KEY_FRAME=1;
+       public static class BufferInfo {public int size,flags;public long time;public void set(int o,int s,long t,int f){size=s;time=t;flags=f;}}
+      }""")
     put('android/media/Probe.java', '''package android.media; import java.util.*;
       public class Probe {public static String exec(String... args)throws Exception{Process p=new ProcessBuilder(args).redirectError(ProcessBuilder.Redirect.INHERIT).start();String s=new String(p.getInputStream().readAllBytes());if(p.waitFor()!=0)throw new Exception("media tool failed");return s.trim();}
        static Map<String,String> facts(String path,String stream)throws Exception{Map<String,String> m=new HashMap<>();String s=exec("ffprobe","-v","error","-select_streams",stream,"-show_entries","stream=width,height,duration,codec_name","-of","default=noprint_wrappers=1",path);for(String l:s.split("\\n")){String[] pair=l.split("=",2);if(pair.length==2)m.put(pair[0],pair[1]);}return m;}
@@ -36,15 +39,67 @@ def run(root, output):
        public String extractMetadata(int key){try{if(key==1)return Long.toString((Probe.micros(Probe.exec("ffprobe","-v","error","-show_entries","format=duration","-of","default=noprint_wrappers=1:nokey=1",path))+999)/1000);if(key==2)return facts.get("width");if(key==3)return facts.get("height");return "0";}catch(Exception e){throw new RuntimeException(e);}}
        public void release(){}}
     ''')
-    put('android/media/MediaExtractor.java', '''package android.media; import java.util.*;
-      public class MediaExtractor {public static final int SEEK_TO_PREVIOUS_SYNC=0,SAMPLE_FLAG_SYNC=1;String path;int track,pos;List<String> packets;
-       public void setDataSource(String path){this.path=path;}public int getTrackCount(){try{return Probe.facts(path,"a:0").isEmpty()?1:2;}catch(Exception e){throw new RuntimeException(e);}}
-       public MediaFormat getTrackFormat(int i){try{Map<String,String> f=Probe.facts(path,i==0?"v:0":"a:0");MediaFormat m=new MediaFormat();m.m.put("mime",i==0?"video/avc":"audio/mp4a-latm");m.m.put("duration",Probe.micros(f.get("duration")));return m;}catch(Exception e){throw new RuntimeException(e);}}
-       public void selectTrack(int track){this.track=track;}public void unselectTrack(int i){packets=null;}
-       public void seekTo(long time,int mode){try{String all=Probe.exec("ffprobe","-v","error","-select_streams",track==0?"v:0":"a:0","-show_packets","-show_entries","packet=pts_time,flags","-of","csv=p=0",path);packets=new ArrayList<>();for(String l:all.split("\\n")){if(l.contains(",")&&!l.startsWith("-")&&!l.startsWith("Skip"))packets.add(l);}pos=0;}catch(Exception e){throw new RuntimeException(e);}}
-       public long getSampleTime(){return pos>=packets.size()?-1:Probe.micros(packets.get(pos).split(",")[0]);}
-       public int getSampleFlags(){return packets.get(pos).contains("K")?1:0;}public boolean advance(){return ++pos<packets.size();}public void release(){}}
-    ''')
+    put('android/media/MediaExtractor.java', r'''package android.media; import java.nio.*;import java.util.*;
+      public class MediaExtractor {
+       public static final int SEEK_TO_PREVIOUS_SYNC=0,SAMPLE_FLAG_SYNC=1;
+       String path;int track,pos;List<String> packets;
+       public void setDataSource(String path){this.path=path;}
+       public int getTrackCount(){try{return Probe.facts(path,"a:0").isEmpty()?1:2;}catch(Exception e){throw new RuntimeException(e);}}
+       public MediaFormat getTrackFormat(int i){try{Map<String,String> f=Probe.facts(path,i==0?"v:0":"a:0");MediaFormat m=new MediaFormat();m.source=path;m.track=i;m.m.put("mime",i==0?"video/avc":"audio/mp4a-latm");m.m.put("duration",Probe.micros(f.get("duration")));return m;}catch(Exception e){throw new RuntimeException(e);}}
+       public void selectTrack(int track){this.track=track;try{String all=Probe.exec("ffprobe","-v","error","-select_streams",track==0?"v:0":"a:0","-show_packets","-show_entries","packet=pts_time,flags","-of","csv=p=0",path);packets=new ArrayList<>();for(String l:all.split("\n")){if(l.contains(",")&&!l.startsWith("-")&&!l.startsWith("Skip"))packets.add(l);}pos=0;}catch(Exception e){throw new RuntimeException(e);}}
+       public void unselectTrack(int i){packets=null;}
+       public void seekTo(long time,int mode){pos=0;for(int i=0;i<packets.size()&&at(i)<=time;i++){if(sync(i))pos=i;}}
+       private long at(int i){return Probe.micros(packets.get(i).split(",")[0]);}
+       private boolean sync(int i){return packets.get(i).contains("K");}
+       public long getSampleTime(){return pos>=packets.size()?-1:at(pos);}
+       public int getSampleFlags(){return sync(pos)?1:0;}
+       public int readSampleData(ByteBuffer b,int off){b.putLong(off,getSampleTime());b.putInt(off+8,track);return 12;}
+       public boolean advance(){return ++pos<packets.size();}public void release(){}
+      }''')
+    put('android/media/MediaMuxer.java', '''package android.media;
+      import java.io.*;import java.nio.*;import java.util.*;
+      public class MediaMuxer {
+       public static boolean disabled=true;
+       public static int copies;
+       public static class OutputFormat{public static final int MUXER_OUTPUT_MPEG_4=0;}
+       static class Track {MediaFormat format;long first=-1,last=-1,offset,end=-1;Track(MediaFormat f){format=f;}}
+       final String path;final List<Track> tracks=new ArrayList<>();
+       public MediaMuxer(String path,int format)throws IOException{this.path=path;if(disabled)throw new IOException("inert remux");}
+       public void setOrientationHint(int rotation){}
+       public int addTrack(MediaFormat format){tracks.add(new Track(format));return tracks.size()-1;}
+       public void start(){}
+       public void writeSampleData(int index,ByteBuffer data,MediaCodec.BufferInfo info){
+         Track track=tracks.get(index);
+         if(info.flags==MediaCodec.BUFFER_FLAG_END_OF_STREAM){
+           if(info.size!=0||info.time<=track.last)throw new AssertionError("explicit packet end");
+           track.end=info.time;return;
+         }
+         long pts=data.getLong(0);int sourceTrack=data.getInt(8);
+         if(sourceTrack!=track.format.track||info.size!=12||info.time<=track.last)throw new AssertionError("packet transfer");
+         if(track.first<0){track.first=pts;track.offset=pts-info.time;
+           if(index==0&&info.flags!=MediaCodec.BUFFER_FLAG_KEY_FRAME)throw new AssertionError("opening video sync");
+           if(index==1&&info.time>22000)throw new AssertionError("at most one AAC packet before audio starts");}
+         if(pts-info.time!=track.offset)throw new AssertionError("inconsistent timestamp origin");
+         track.last=info.time;
+       }
+       public void stop(){try{
+         Track video=tracks.get(0);
+         if(video.end<=video.last)throw new AssertionError("video range");
+         for(Track track:tracks)if(track.offset!=video.offset||track.first<video.offset||track.end<=track.last)
+           throw new AssertionError("common timeline");
+         List<String> args=new ArrayList<>(List.of("ffmpeg","-v","error","-y"));
+         args.addAll(List.of("-ss",seconds(video.offset),"-i",video.format.source,"-map","0:v:0"));
+         if(tracks.size()>1){
+           Track audio=tracks.get(1);
+           args.addAll(8,List.of("-ss",seconds(audio.first),"-itsoffset",seconds(audio.first-audio.offset),"-i",audio.format.source));
+           args.addAll(List.of("-map","1:a:0"));
+         }
+         args.addAll(List.of("-t",seconds(video.end),"-c","copy",path));
+         Probe.exec(args.toArray(new String[0]));copies++;
+       }catch(Exception e){throw new RuntimeException(e);}}
+       static String seconds(long us){return String.format(java.util.Locale.ROOT,"%.6f",us/1000000.0);}
+       public void release(){}
+      }''')
     put('org/telegram/messenger/video/AudioRecoder.java', 'package org.telegram.messenger.video; public class AudioRecoder {public AudioRecoder(java.util.ArrayList<org.telegram.messenger.video.audio_input.AudioInput> inputs,long duration){}}')
     for name in ['AudioInput', 'BlankAudioInput']:
         put('org/telegram/messenger/video/audio_input/' + name + '.java', (java/('messenger/video/audio_input/'+name+'.java')).read_text())
@@ -77,6 +132,37 @@ def run(root, output):
        static byte[] hash(File f)throws Exception{return java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(f.toPath()));}
        public static void main(String[] args)throws Exception{
         File source=new File(args[0]),directory=new File(args[1]);byte[] original=hash(source);
+        int copied=0;
+        for(int arg:new int[]{3,4,5}){
+          File fixture=new File(args[arg]);
+          android.media.MediaMuxer.disabled=false;
+          int converts=MediaCodecVideoConvertor.calls;
+          PurpleLongRoundMedia.Work split=new PurpleLongRoundMedia.Work();
+          List<PurpleLongRoundMedia.Output> result=new ArrayList<>();
+          long started=System.nanoTime();
+          PurpleLongRoundMedia.prepare(fixture,directory,true,-1,-1,split,
+              countPlanned->check(countPlanned==(arg==4?4:2),"frozen part count"),output->{
+                result.add(output);
+                System.out.printf("HOST_READY_MS=%d %d %d%n",arg,result.size(),(System.nanoTime()-started)/1000000);
+              });
+          check(MediaCodecVideoConvertor.calls==converts,"new capture uses only stream copy");
+          check(result.size()==(arg==4?4:2),"publishes every copy");
+          for(PurpleLongRoundMedia.Output part:result){
+            check(part.facts.durationMs<=60000&&part.circle&&!part.info().needConvert(),"bounded stream-copy output");
+            System.out.printf("COPIED_PART=%d %s%n",arg,part.file);
+            copied++;
+          }
+        }
+        check(android.media.MediaMuxer.copies==copied,"every copied part went through muxer");
+        android.media.MediaMuxer.disabled=true;
+        File sparse=new File(args[6]);
+        PurpleLongRoundMedia.Work fallback=new PurpleLongRoundMedia.Work();
+        android.media.MediaMuxer.disabled=false;
+        int previous=MediaCodecVideoConvertor.calls;
+        List<PurpleLongRoundMedia.Output> mixed=PurpleLongRoundMedia.prepare(sparse,directory,true,fallback);
+        check(mixed.size()==2&&MediaCodecVideoConvertor.calls==previous+1,"sparse historical capture re-encodes only the part lacking an opening sync");
+        fallback.discard();
+        android.media.MediaMuxer.disabled=true;
         for(long duration:new long[]{58000,58001,59000,60001,60100,75000,119001,180000,300000,305000,600000,605000}){PurpleLongRoundPlan p=new PurpleLongRoundPlan(duration);long end=0;for(int i=0;i<p.count;i++){check(p.startUs(i)==end,"exact consecutive boundary");end=p.endUs(i);check(end-p.startUs(i)<=58000000,"conservative part bound");p.validatePart(i,(end-p.startUs(i)+999)/1000);}check(end==duration*1000,"full source coverage");}
         check(new PurpleLongRoundPlan(58000).count==1&&new PurpleLongRoundPlan(58001).count==2,"split at the 58-second planning boundary");
         check(new PurpleLongRoundPlan(600000).count==11,"ten minutes uses eleven balanced parts");
@@ -129,12 +215,44 @@ def run(root, output):
     subprocess.run(['ffmpeg','-v','error','-y','-f','lavfi','-i','testsrc2=size=160x160:rate=30','-f','lavfi','-i','sine=frequency=997:sample_rate=48000','-t','179.967','-c:v','libx264','-preset','ultrafast','-profile:v','baseline','-bf','0','-pix_fmt','yuv420p','-c:a','aac','-b:a','128k',str(source)],check=True)
     muted=output/'native-muted.mp4'
     subprocess.run(['ffmpeg','-v','error','-y','-i',str(source),'-map','0:v:0','-c','copy','-an',str(muted)],check=True)
+    fixtures = []
+    for name, duration, rate, gop, audio in [
+        ("dense-70", 70, 30, 30, True), ("slow-180", 180, 3, 3, True),
+        ("muted-70", 70, 3, 3, False), ("old-sparse-70", 70, 30, 3000, True),
+    ]:
+        fixture = output / (name + ".mp4")
+        audio_input = ['-f','lavfi','-i','sine=frequency=997:sample_rate=48000'] if audio else []
+        subprocess.run(['ffmpeg','-v','error','-y','-f','lavfi','-i',f'testsrc2=size=128x128:rate={rate}',
+                        *audio_input,'-t',str(duration),'-c:v','libx264','-preset','ultrafast','-profile:v','baseline',
+                        '-bf','0','-g',str(gop),'-sc_threshold','0','-pix_fmt','yuv420p',
+                        '-c:a','aac','-b:a','128k',str(fixture)],check=True)
+        fixtures.append(fixture)
     native=(java/'utils/recorder/round/RoundVideoSession.java').read_text()
     view=(java/'ui/Components/InstantCameraView2.java').read_text()
     assert 'finish(!muted)' in view and 'includeAudio' in native and 'replaceWithFinalRange' in native
     derived=output/'derived';derived.mkdir()
-    result=subprocess.run([str(compiler.with_name('java')),'-cp',str(output/'classes'),'LongOutputCases',str(source),str(derived),str(muted)],check=True,text=True,stdout=subprocess.PIPE)
+    result=subprocess.run([str(compiler.with_name('java')),'-cp',str(output/'classes'),'LongOutputCases',str(source),str(derived),str(muted),*map(str,fixtures)],check=True,text=True,stdout=subprocess.PIPE)
     print(result.stdout,end='')
+    def video_packets(path):
+        return subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_packets',
+                                        '-show_entries','packet=data_hash','-show_data_hash','SHA256',
+                                        '-of','csv=p=0',str(path)],text=True).splitlines()
+
+    copied = []
+    video_streams = {index: [] for index in (3, 4, 5)}
+    for line in result.stdout.splitlines():
+        if not line.startswith("COPIED_PART="):
+            continue
+        fixture_index, filename = line.split('=',1)[1].split(' ',1)
+        data = json.loads(subprocess.check_output(['ffprobe','-v','error','-show_format','-show_streams','-of','json',filename],text=True))
+        assert float(data['format']['duration']) <= 60
+        assert {stream['codec_name'] for stream in data['streams']} == ({'h264'} if fixture_index == '5' else {'h264','aac'})
+        subprocess.run(['ffmpeg','-v','error','-xerror','-i',filename,'-f','null','-'],check=True)
+        video_streams[int(fixture_index)].extend(video_packets(filename))
+        copied.append(filename)
+    for index, packets in video_streams.items():
+        assert packets == video_packets(fixtures[index - 3]), 'split must preserve every original AVC packet in order'
+    print('LONG_ROUND_COPY_DECODE_CHECKS='+str(len(copied)))
     evidence=[]
     for line in result.stdout.splitlines():
         if not line.startswith('DERIVED_PART='):continue

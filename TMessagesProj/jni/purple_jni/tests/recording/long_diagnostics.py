@@ -14,11 +14,23 @@ def run(root, output, compile_wrapper=None, case=None, media_source=None):
         if name == 'PurpleLongRoundMedia' and media_source is not None: source=media_source
         put('org/telegram/messenger/purple/'+name+'.java',source.read_text());copied[str(source)]=hashlib.sha256(source.read_bytes()).hexdigest()
     ui=(java/'ui/PurpleLongRoundSend.java').read_text()
-    start=ui.index('                } catch (Exception failure) {',ui.index('void prepare(boolean circles)'))
-    end=ui.index('\n                }',start)+len('\n                }')
-    caught=ui[start+17:end]
-    assert caught.startswith(' catch (Exception failure) {')
-    put('org/telegram/messenger/purple/ActualRequestCatch.java','package org.telegram.messenger.purple;public class ActualRequestCatch {public static boolean run(Exception input){boolean invalid=false;try{throw input;}'+caught+'return invalid;}}')
+    start=ui.index('                    PurpleLongRoundDiagnostics.failure("request"',ui.index('void prepare('))
+    end=ui.index('                    AndroidUtilities.runOnUIThread(() -> finish(message));',start)
+    caught=ui[start:end]
+    put('org/telegram/messenger/purple/ActualRequestCatch.java',
+        'package org.telegram.messenger.purple;public class ActualRequestCatch{'
+        'static class R {static class string {static int PurpleLongRoundSelectionInvalid=1,PurpleLongRoundPrepareFailed=2;}}'
+        'public static boolean run(Exception failure){'+caught+'return message==1;}}')
+    put('org/telegram/messenger/purple/PurpleLongRoundCopy.java', """package org.telegram.messenger.purple;
+        import java.io.*;
+        final class PurpleLongRoundCopy {
+          static long[] boundaries(File f,PurpleLongRoundSelection s,int n,PurpleLongRoundMedia.Work w)throws IOException {
+            throw new IOException("fixture uses the converter");
+          }
+          static long write(File f,File out,PurpleLongRoundMedia.Facts facts,long a,long b,PurpleLongRoundMedia.Work w) {
+            throw new AssertionError("fixture uses the converter");
+          }
+        }""")
     copied[str(java/'ui/PurpleLongRoundSend.java')]=hashlib.sha256(ui.encode()).hexdigest()
     times=json.loads((Path(__file__).with_name('long_diagnostic_video_pts.json')).read_text())
     def body(text, signature):
@@ -115,15 +127,15 @@ public class LongDiagnosticCases {
  }
  public static void main(String[] a)throws Exception{directory=new File(a[0]);check(directory.mkdir(),"exclusive fixture");check(new File(directory,"outputs").mkdir(),"outputs");
   if(a.length>1){coverage();System.out.println("LONG_OUTPUT_DIAGNOSTIC_CHECKS="+checks);return;}
-  reset("ok");List<PurpleLongRoundMedia.Output> outputs=PurpleLongRoundMedia.prepare(Facts.source,new File(directory,"outputs"){public long getUsableSpace(){return Long.MAX_VALUE;}},true,Facts.work);check(outputs.size()==2&&outputs.get(0).circle,"success return preserved");check(lines().contains("long_convert step=conversion part=1 error=0"),"false native result explicit");Facts.work.discard();privacy();
-  for(String[] c:new String[][]{{"source_inspect","metadata",null},{"source_digest","source_digest",null},{"space","space","space"},{"conversion_setup","conversion_setup",null},{"conversion","conversion","conversion"},{"audio_release","audio_release",null},{"work_check","work_check","cancelled"},{"part_inspect","metadata",null},{"metadata_release","metadata_release",null},{"extractor_open","extractor_open",null},{"extractor_release","extractor_release",null},{"track_format","track_format",null},{"track_unselect","track_unselect",null},{"format","metadata","format"},{"audio_format","track_format","audio format"},{"tracks","track_format","tracks"},{"start","track_scan","start"},{"sync","track_scan","start"},{"timestamps","track_scan","timestamps"},{"missing_samples","track_scan","missing samples"},{"duration","inspect_duration","duration"},{"output_audio","output_audio","output audio"},{"part_duration","part_duration","part duration"},{"final_digest","final_digest","source changed"}})fail(c[0],c[1],c[2]);
+  reset("ok");List<PurpleLongRoundMedia.Output> outputs=PurpleLongRoundMedia.prepare(Facts.source,new File(directory,"outputs"){public long getUsableSpace(){return Long.MAX_VALUE;}},true,Facts.work);check(outputs.size()==2&&outputs.get(0).circle,"success return preserved");check(lines().contains("long_convert step=conversion part=1 error=0"),"false native result explicit");check(lines().contains("long_timing step=reencode part=1 phase_s=0"),"fallback timing is bounded and distinguishable");Facts.work.discard();privacy();
+  for(String[] c:new String[][]{{"source_inspect","metadata",null},{"source_digest","source_digest",null},{"space","space","space"},{"conversion_setup","reencode",null},{"conversion","reencode","conversion"},{"audio_release","reencode",null},{"work_check","reencode","cancelled"},{"part_inspect","metadata",null},{"metadata_release","metadata_release",null},{"extractor_open","extractor_open",null},{"extractor_release","extractor_release",null},{"track_format","track_format",null},{"track_unselect","track_unselect",null},{"format","metadata","format"},{"audio_format","track_format","audio format"},{"tracks","track_format","tracks"},{"start","track_scan","start"},{"sync","track_scan","start"},{"timestamps","track_scan","timestamps"},{"missing_samples","track_scan","missing samples"},{"duration","inspect_duration","duration"},{"output_audio","output_audio","output audio"},{"part_duration","part_duration","part duration"},{"final_digest","final_digest","source changed"}})fail(c[0],c[1],c[2]);
   reset("work_check");check(prepare(true)!=null&&lines().contains("cancelled=1 expired=0"),"work cancellation flags are exact");Facts.work.discard();
   reset("ok");File empty=new File(directory,"empty.mp4");check(empty.createNewFile(),"empty media fixture");try{PurpleLongRoundMedia.inspect(empty,true);throw new AssertionError("empty admitted");}catch(IOException expected){check(expected.getMessage().equals("media")&&lines().contains("reason=media"),"media rejection is exact");}privacy();
   reset("conversion");Exception failure=prepare(true);check(lines().contains("long_convert step=conversion part=0 error=1"),"true native result explicit");check(PurpleLongRoundAudioInput.released>0,"finally still executes");Facts.work.discard();
   reset("audio_release");check(prepare(true)==Facts.runtime,"release throwable identity preserved");Facts.work.discard();reset("source_inspect");check(prepare(true)==Facts.io,"inspector throwable identity preserved");
   reset("vfr_bad");failure=prepare(true);check(failure!=null&&failure.getMessage().equals("missing samples"),"real VFR missing tail remains rejected");String row=PurpleDiagLog.lines.stream().filter(l->l.contains("reason=missing_samples")).findFirst().orElseThrow();check(row.contains("duration_s=34 duration_ms=900 duration_us=0"),"actual global duration");check(row.contains("last_s=34 last_ms=537 last_us=200")&&row.contains("count=293")&&row.contains("sync=1 monotonic=1"),"actual variable-rate sample facts");Facts.work.discard();privacy();
   reset("vfr_ok");check(prepare(true)==null,"same VFR timestamps pass original bound with covered duration");Facts.work.discard();
-  reset("ok");check(prepare(true)==null,"calibrate final check");int finalCall=android.os.SystemClock.calls;Facts.work.discard();reset("ok");android.os.SystemClock.failAt=finalCall;failure=prepare(true);check(failure!=null&&lines().contains("step=final_check"),"final work check distinguished");Facts.work.discard();
+  reset("ok");check(prepare(true)==null,"calibrate final check");int finalCall=android.os.SystemClock.calls-1;Facts.work.discard();reset("ok");android.os.SystemClock.failAt=finalCall;failure=prepare(true);check(failure!=null&&lines().contains("step=final_check"),"final work check distinguished");Facts.work.discard();
   reset("ok");PurpleDiagLog.fail=true;check(prepare(true)==null,"diagnostic failure cannot change success");Facts.work.discard();reset("conversion");PurpleDiagLog.fail=true;check(prepare(true).getMessage().equals("conversion"),"diagnostic failure cannot replace original failure");Facts.work.discard();
   for(String mode:new String[]{"copy","copy_digest"}){reset(mode);Exception copyFailure=prepare(false);check(copyFailure!=null&&lines().contains("step="+mode),"ordinary failure stage "+mode);Facts.work.discard();privacy();}
   reset("ok");check(prepare(false)==null&&Facts.calls==0,"whole ordinary copy still bypasses converter");Facts.work.discard();
