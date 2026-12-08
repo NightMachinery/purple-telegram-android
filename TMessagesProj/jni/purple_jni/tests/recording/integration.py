@@ -102,6 +102,102 @@ public class VoicePreviewCases {
 }""")
     dock = (java_root / 'messenger/purple/PurpleRecordingDock.java').read_text()
     block = runpy.run_path(str(tests / 'lifetime.py'))['block']
+    native_update = block(enter, '    protected void updateRecordInterface(int recordState, boolean animated)')
+    canceled_guard = block(native_update, 'if (recordIsCanceled && recordState == RECORD_STATE_PREPARING)')
+    inactive_guard = block(native_update, 'if (recordInterfaceState == 0)')
+    import re
+    pause_limit = re.search(r'float hidePause = hidePauseT.set\((.*?)\);', enter, re.S)[1]
+    put('RoundComposerCases.java', """import java.util.ArrayList;
+public final class RoundComposerCases {
+    static final int RECORD_STATE_ENTER=0, RECORD_STATE_PREPARING=1, RECORD_STATE_CANCEL=2, VISIBLE=0;
+    boolean voiceOnce=true, isInVideoMode=true, recordingAudioVideo=true, calledRecordRunnable;
+    boolean sendButtonVisible=true, recordIsCanceled;
+    int recordInterfaceState=1, lastRecordState;
+    long millisecondsRecorded, pausePreviewPendingUntil;
+    float snap;
+    int prepares, entrances, checks;
+    Object audioToSend;
+    VideoEditedInfo videoToSendMessageObject;
+    String audioToSendPath;
+    boolean animatedPreview;
+    final Slide slideText=new Slide();
+    final Circle recordCircle=new Circle();
+    final Controls controlsView=new Controls();
+    final Timeline videoTimelineView=new Timeline();
+    final Timer recordTimerView=new Timer();
+    static final class Bitmap {}
+    static final class VideoEditedInfo { long estimatedDuration=89_305; }
+    static final class Slide { float cancel; void setCancelToProgress(float v){cancel=v;} }
+    static final class Circle {
+        float controlsScale;
+        void resetLockTranslation(boolean lock){controlsScale=0;}
+        void setControlsScale(float v){controlsScale=v;}
+    }
+    static final class Controls {
+        int visibility;
+        float alpha=1;
+        final Period periodDrawable=new Period();
+        void setVisibility(int v){visibility=v;}
+        void setAlpha(float v){alpha=v;}
+    }
+    static final class Period {
+        boolean once;
+        void setValue(int value,boolean v,boolean animated){once=v;}
+    }
+    static final class Timeline {
+        String path;
+        int visibility=8;
+        void setVideoPath(String p){path=p;}
+        void setKeyframes(ArrayList<Bitmap> f){}
+        void setVisibility(int v){visibility=v;}
+        void setMinProgressDiff(float diff){}
+    }
+    static final class Timer { long purpleRoundLimitMs=300_000; }
+    void isRecordingStateChanged(){}
+    void checkSendButton(boolean v){}
+    void createRecordCircle(){}
+    void createRecordPanel(){}
+    void setSnapAnimationProgress(float v){snap=v;}
+    void updateRecordInterface(int recordState,boolean animated) {
+        if (recordState==RECORD_STATE_ENTER) {
+            entrances++;recordInterfaceState=1;recordIsCanceled=false;voiceOnce=false;
+            return;
+        }
+""" + canceled_guard + "\n" + inactive_guard + """
+        recordInterfaceState=0;
+        if (recordState==RECORD_STATE_PREPARING) {
+            prepares++;animatedPreview=animated;
+        } else {
+            recordIsCanceled=true;controlsView.visibility=8;controlsView.alpha=0;
+            sendButtonVisible=false;
+        }
+    }
+""" + "\n".join(block(enter, signature) for signature in [
+        '    private void showRoundPreview(', '    public void purpleRestoreRoundUi(', '    public void purpleReleaseRecordUi()'
+    ]) + """
+    boolean hidePause(){return """ + pause_limit + """;}
+    void check(boolean value,String what){checks++;if(!value)throw new AssertionError(what);}
+    void test() {
+        purpleReleaseRecordUi();
+        check(recordIsCanceled && !recordingAudioVideo,"compact release reaches canceled composer");
+        var preview=new Object[]{7,new VideoEditedInfo(),"retained.mp4",new ArrayList<Bitmap>()};
+        purpleRestoreRoundUi(preview);
+        check(prepares==1 && entrances==0 && !animatedPreview && !recordIsCanceled,"restores prepared UI directly");
+        check(!recordingAudioVideo && millisecondsRecorded==89_305,"preserves paused take duration");
+        check("retained.mp4".equals(videoTimelineView.path) && videoTimelineView.visibility==VISIBLE,"shows retained timeline");
+        check(controlsView.visibility==VISIBLE && controlsView.alpha==1 && recordCircle.controlsScale==1,"shows native controls");
+        check(sendButtonVisible && calledRecordRunnable && snap==1,"restores locked actions");
+        check(voiceOnce && controlsView.periodDrawable.once,"retains view-once");
+        check(!hidePause(),"keeps Resume visible after a minute below the configured cap");
+        millisecondsRecorded=299_001;
+        check(hidePause(),"hides Resume at the take's duration limit");
+        purpleRestoreRoundUi(null);
+        check(recordingAudioVideo && entrances==1 && prepares==1 && !recordIsCanceled,"restores active UI without replaying preview");
+        check(sendButtonVisible && slideText.cancel==1 && voiceOnce,"restores active locked controls");
+        System.out.println("ROUND_COMPOSER_RESTORE_CHECKS="+checks);
+    }
+    public static void main(String[] args){new RoundComposerCases().test();}
+}""")
     dock_stub = dest / 'org/telegram/messenger/purple/PurpleRecordingDock.java'
     stub = dock_stub.read_text().replace('package org.telegram.messenger.purple;',
             'package org.telegram.messenger.purple; import org.telegram.messenger.*;')
@@ -118,7 +214,7 @@ public class VoicePreviewCases {
     put('android/view/View.java', 'package android.view;public class View {public static final int VISIBLE=0,INVISIBLE=4;}')
     sources = sorted(dest.rglob('*.java'))
     subprocess.run([str(compiler), '-d', str(dest / 'classes'), *map(str, sources)], check=True)
-    for klass, args in [('org.telegram.ui.RoundDockOpenCases', []), ('org.telegram.ui.LongRoundReviewCases', []), ('org.telegram.ui.RoundReviewCases', ['backdrop']), ('org.telegram.ui.RoundReviewCases', ['destroy']), ('org.telegram.ui.RoundReviewCases', ['paid']), ('org.telegram.ui.VoicePreviewCases', []), ('org.telegram.ui.PaymentCancelCases', []), ('org.telegram.ui.PaymentNextCaptureCases', []), ('org.telegram.ui.CompletionBoundaryCases', [])]:
+    for klass, args in [('RoundComposerCases', []), ('org.telegram.ui.RoundDockOpenCases', []), ('org.telegram.ui.LongRoundReviewCases', []), ('org.telegram.ui.RoundReviewCases', ['backdrop']), ('org.telegram.ui.RoundReviewCases', ['destroy']), ('org.telegram.ui.RoundReviewCases', ['paid']), ('org.telegram.ui.VoicePreviewCases', []), ('org.telegram.ui.PaymentCancelCases', []), ('org.telegram.ui.PaymentNextCaptureCases', []), ('org.telegram.ui.CompletionBoundaryCases', [])]:
         subprocess.run([str(compiler.with_name('java')), '-cp', str(dest / 'classes'), klass, *args], check=True)
     mc = (java_root / 'messenger/MediaController.java').read_text()
     assert 'PurpleRecordingVoicePreview.remember(recordingCurrentAccount, recordingAudio,' in mc

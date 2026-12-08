@@ -73,7 +73,7 @@ file TMessagesProj/src/main/java/org/telegram/ui/Cells/UserCell.java 1 1 1
 file TMessagesProj/src/main/java/org/telegram/ui/Cells/UserCell2.java 1 1 1
 file TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java 98 38 56
 file TMessagesProj/src/main/java/org/telegram/ui/Components/AudioPlayerAlert.java 50 16 30
-file TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java 120 7 26
+file TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java 162 23 28
 file TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java 10 0 3
 file TMessagesProj/src/main/java/org/telegram/ui/Components/ChatNotificationsPopupWrapper.java 4 4 4
 file TMessagesProj/src/main/java/org/telegram/ui/Components/ContactsEmptyView.java 10 0 1

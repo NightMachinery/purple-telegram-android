@@ -145,10 +145,14 @@ later saves from replacing that evidence.
 
 The native extension in MediaController changes only its private send target
 fields, before the dock requests Send. ChatActivityEnterView exposes native round
-panel restoration as well as release; it retains view-once while restoring the
-existing UI. PurpleRoundRecording snapshots the original round's native send
-arguments and handles its completed media through one ChatActivity sendMedia
-hook. Those seams require private native members; the ownership decisions and
+panel restoration as well as release. Restoring a paused round initializes the
+native composer as a locked preview and shares its timeline setup with the
+native pause notification. The resume button follows the take's duration limit.
+Restoring a running round brings back its locked controls. Both paths retain
+view-once. PurpleRoundRecording stores the preview arguments while the camera
+is compact and uses them only while Camera2 is paused. It snapshots the
+round's native send arguments and handles completed media through one
+ChatActivity sendMedia hook. Those seams require private native members; the ownership decisions and
 picker remain in Purple helpers. Native quick-reply capture contexts retain their
 stock controls and are not adopted into the dock.
 

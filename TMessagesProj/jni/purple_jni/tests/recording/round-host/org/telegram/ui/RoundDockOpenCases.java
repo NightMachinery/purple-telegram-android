@@ -78,6 +78,20 @@ public final class RoundDockOpenCases {
         check(!PurpleRoundBubble.small && !away.home.isPaused(), "expands in the resumed chat");
         away.checkUntouched(true);
 
+        Take takes = new Take(false, false);
+        Object[] preview = {7, new Object()};
+        takes.recorder.ready(preview);
+        takes.home.instantCameraView.paused = true;
+        takes.recorder.resized(false);
+        check(takes.home.chatActivityEnterView.preview != null, "paused expansion restores preview");
+        takes.home.instantCameraView.paused = false;
+        takes.recorder.resized(true);
+        takes.recorder.resized(false);
+        check(takes.home.chatActivityEnterView.preview == null, "active expansion ignores prior preview");
+        takes.home.instantCameraView.paused = true;
+        takes.recorder.resized(false);
+        check(takes.home.chatActivityEnterView.preview == null, "new pause cannot restore an older preview");
+
         Take destroyed = new Take(true, true);
         destroyed.home.isFinished = true;
         check(!PurpleRecordingDock.shown(), "a destroyed owner has no strip");

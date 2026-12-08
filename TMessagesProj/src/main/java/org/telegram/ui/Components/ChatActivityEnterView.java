@@ -1905,7 +1905,8 @@ public class ChatActivityEnterView extends FrameLayout implements
             float progressToSeekbarStep1 = 0f;
             float progressToSeekbarStep2 = 0;
             float exitProgress2 = 0f;
-            float hidePause = hidePauseT.set(isInVideoMode && millisecondsRecorded >= 59_000);
+            float hidePause = hidePauseT.set(isInVideoMode && recordTimerView != null
+                    && millisecondsRecorded >= recordTimerView.purpleRoundLimitMs - 1_000L);
 
             if (transformToSeekbar != 0 && audioTimelineView != null) {
                 float step1Time = 0.38f;
@@ -8960,12 +8961,51 @@ public class ChatActivityEnterView extends FrameLayout implements
         return recordingAudioVideo && recordCircle.isSendButtonVisible();
     }
 
+    private void showRoundPreview(Object[] args, boolean animated) {
+        pausePreviewPendingUntil = 0;
+        videoToSendMessageObject = (VideoEditedInfo) args[1];
+
+        audioToSendPath = (String) args[2];
+        ArrayList<Bitmap> keyframes = (ArrayList<Bitmap>) args[3];
+        millisecondsRecorded = videoToSendMessageObject.estimatedDuration;
+
+        if (videoTimelineView != null) {
+            videoTimelineView.setVideoPath(audioToSendPath);
+            videoTimelineView.setKeyframes(keyframes);
+            videoTimelineView.setVisibility(VISIBLE);
+            videoTimelineView.setMinProgressDiff(1000.0f / videoToSendMessageObject.estimatedDuration);
+            isRecordingStateChanged();
+        }
+        updateRecordInterface(RECORD_STATE_PREPARING, animated);
+        checkSendButton(false);
+    }
+
     public void purpleRestoreRoundUi(Object[] preview) {
         final boolean once = voiceOnce;
-        if (preview != null) didReceivedNotification(NotificationCenter.audioDidSent, currentAccount, preview);
-        else { recordingAudioVideo = true; updateRecordInterface(RECORD_STATE_ENTER, true); }
+        isInVideoMode = true;
+        if (preview == null) {
+            recordingAudioVideo = true;
+            updateRecordInterface(RECORD_STATE_ENTER, true);
+            slideText.setCancelToProgress(1f);
+        } else {
+            recordingAudioVideo = false;
+            createRecordCircle();
+            createRecordPanel();
+            recordCircle.resetLockTranslation(false);
+            recordIsCanceled = false;
+            recordInterfaceState = 1;
+        }
+        calledRecordRunnable = true;
+        sendButtonVisible = true;
+        setSnapAnimationProgress(1f);
+        recordCircle.setControlsScale(1f);
+        controlsView.setVisibility(VISIBLE);
+        controlsView.setAlpha(1f);
+        if (preview != null) {
+            showRoundPreview(preview, false);
+        }
         voiceOnce = once;
-        if (controlsView != null) controlsView.periodDrawable.setValue(1, once, false);
+        controlsView.periodDrawable.setValue(1, once, false);
     }
 
     public void purpleReleaseRecordUi() {
@@ -18383,21 +18423,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             millisecondsRecorded = 0;
             Object audio = args[1];
             if (audio instanceof VideoEditedInfo) {
-                videoToSendMessageObject = (VideoEditedInfo) audio;
-
-                audioToSendPath = (String) args[2];
-                ArrayList<Bitmap> keyframes = (ArrayList<Bitmap>) args[3];
-                millisecondsRecorded = videoToSendMessageObject.estimatedDuration;
-
-                if (videoTimelineView != null) {
-                    videoTimelineView.setVideoPath(audioToSendPath);
-                    videoTimelineView.setKeyframes(keyframes);
-                    videoTimelineView.setVisibility(VISIBLE);
-                    videoTimelineView.setMinProgressDiff(1000.0f / videoToSendMessageObject.estimatedDuration);
-                    isRecordingStateChanged();
-                }
-                updateRecordInterface(RECORD_STATE_PREPARING, true);
-                checkSendButton(false);
+                showRoundPreview(args, true);
             } else {
                 audioToSend = (TLRPC.TL_document) args[1];
                 audioToSendPath = (String) args[2];

@@ -45,8 +45,11 @@ final class PurpleRoundRecording {
     }
     void resized(boolean small) {
         floated |= small;
+        if (small) preview = null;
         PurpleRecordingDock.floatRound(chat.getCurrentAccount(), chat.getClassGuid(), small);
-        if (!small && target != null && chat.chatActivityEnterView != null) chat.chatActivityEnterView.purpleRestoreRoundUi(preview);
+        if (!small && target != null && chat.chatActivityEnterView != null) {
+            chat.chatActivityEnterView.purpleRestoreRoundUi(chat.instantCameraView.isPaused() ? preview : null);
+        }
     }
     void traceBackground() { if (managed && target != null) PurpleMediaTrace.event(target.account, chat.getClassGuid(), PurpleMediaTrace.Step.CHAT_HIDDEN); }
     void traceForeground() { if (managed && target != null) PurpleMediaTrace.event(target.account, chat.getClassGuid(), PurpleMediaTrace.Step.CHAT_VISIBLE); }
@@ -81,7 +84,6 @@ final class PurpleRoundRecording {
     }
     void ready(Object[] args) {
         preview = args.clone();
-        if (!PurpleRoundBubble.small(chat.instantCameraView) && chat.chatActivityEnterView != null) chat.chatActivityEnterView.purpleRestoreRoundUi(preview);
     }
     void send(boolean notify, int date, long stars) {
         if (chat.instantCameraView == null || chat.isPaused()) return;
