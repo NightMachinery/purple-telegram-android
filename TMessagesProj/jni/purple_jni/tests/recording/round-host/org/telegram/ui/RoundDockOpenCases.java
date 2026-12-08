@@ -89,8 +89,12 @@ public final class RoundDockOpenCases {
         takes.recorder.resized(false);
         check(takes.home.chatActivityEnterView.preview == null, "active expansion ignores prior preview");
         takes.home.instantCameraView.paused = true;
+        PurpleRecordingDock.state.transitioning = true;
         takes.recorder.resized(false);
-        check(takes.home.chatActivityEnterView.preview == null, "new pause cannot restore an older preview");
+        check(takes.home.chatActivityEnterView.preview == null, "pending pause does not restore an older preview");
+        PurpleRecordingDock.state.transitioning = false;
+        takes.recorder.ready(new Object[]{7, new Object(), "latest.mp4"});
+        check("latest.mp4".equals(takes.home.chatActivityEnterView.preview[2]), "expanded camera restores newly prepared preview");
 
         Take destroyed = new Take(true, true);
         destroyed.home.isFinished = true;
