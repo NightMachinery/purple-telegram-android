@@ -41,6 +41,7 @@ file TMessagesProj/src/main/java/org/telegram/messenger/MusicPlayerService.java 
 file TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java 87 62 53
 file TMessagesProj/src/main/java/org/telegram/messenger/OpenAttachedMenuBotReceiver.java 1 0 1
 file TMessagesProj/src/main/java/org/telegram/messenger/OpenChatReceiver.java 1 0 1
+file TMessagesProj/src/main/java/org/telegram/messenger/RichMessageLayout.java 55 31 17
 file TMessagesProj/src/main/java/org/telegram/messenger/ScreenReceiver.java 4 0 2
 file TMessagesProj/src/main/java/org/telegram/messenger/SecretChatHelper.java 2 0 2
 file TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java 74 20 44
