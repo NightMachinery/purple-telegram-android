@@ -2,6 +2,7 @@ package org.telegram.messenger;
 import org.telegram.messenger.purple.*;
 import java.util.*;
 public final class MediaController {
+    private final java.util.List<Object> purplePins = new java.util.ArrayList<>();
  public static MediaController instance; public static MediaController getInstance() { return instance; }
  public final PurpleSleepTimerAudio audio = new PurpleSleepTimerAudio();
  private final PurplePlaylistsPlayer purplePlaylists = new PurplePlaylistsPlayer(this, audio);

@@ -75,6 +75,9 @@ Choose **Add to playlist** on a music message to save it to an existing
 playlist or create one with the selected songs. [Playlists](docs/playlists.md)
 covers Undo, sync and offline storage.
 
+In the audio player, open **⋮ → Show only pinned songs** to search and play
+the chat’s pinned tracks. **Show all songs** restores the chat queue.
+
 Sleep timer behavior and current qualification limits are documented in
 [Sleep timer](docs/sleep-timer.md).
 

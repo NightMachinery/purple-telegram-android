@@ -73,7 +73,7 @@ def main():
     if not runtime.is_file() or not os.access(runtime, os.X_OK):
         raise RuntimeError('Host Java runtime is unavailable')
     sources = [java / name for name in [
-        'PurplePlaylistsResolver.java', 'PurplePlaylistsTelegram.java', 'PurplePlaylistsView.java', 'PurplePlaylistsPlayback.java', 'PurplePlaylistsPlayer.java', 'PurplePlaylistsLookAhead.java', 'PurpleSleepTimerRules.java']]
+        'PurplePinnedSongs.java', 'PurplePlaylistsResolver.java', 'PurplePlaylistsTelegram.java', 'PurplePlaylistsView.java', 'PurplePlaylistsPlayback.java', 'PurplePlaylistsPlayer.java', 'PurplePlaylistsLookAhead.java', 'PurpleSleepTimerRules.java']]
     sources.append(tests / 'playlists/PurplePlaylistsPlayerCases.java')
     ports = sorted((tests / 'playlists/player_ports').rglob('*.java'))
     if len(ports) != 14:

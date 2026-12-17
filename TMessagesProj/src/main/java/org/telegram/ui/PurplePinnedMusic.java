@@ -36,6 +36,21 @@ import java.util.Set;
 
 final class PurplePinnedMusic {
     private static final int PAGE_SIZE = 100;
+
+    static TLRPC.TL_messages_search pinnedPage(int account, long dialog, long topic, int offset) {
+        TLRPC.TL_messages_search request = new TLRPC.TL_messages_search();
+        request.peer = MessagesController.getInstance(account).getInputPeer(dialog);
+        request.q = "";
+        request.filter = new TLRPC.TL_inputMessagesFilterPinned();
+        request.offset_id = offset;
+        request.limit = PAGE_SIZE;
+        if (topic != 0) {
+            request.flags |= 2;
+            request.top_msg_id = (int) topic;
+        }
+        return request;
+    }
+
     private static final int ALBUM_WINDOW = 100;
     private static final int MAX_ACTIVE = 2;
     private static final int MAX_AUTO_RETRIES = 3;
@@ -501,8 +516,8 @@ final class PurplePinnedMusic {
         }
 
         private void loadPinned(int offsetId) {
-            search(pinnedDialogId, new TLRPC.TL_inputMessagesFilterPinned(), offsetId, 0,
-                    PAGE_SIZE, response -> {
+            request(pinnedPage(account, pinnedDialogId, pinnedDialogId == dialogId ? topicId : 0, offsetId),
+                    response -> {
                         for (TLRPC.Message message : response.messages) {
                             String id = pinnedDialogId + ":" + message.id;
                             if (music(message) && pinnedIds.add(id)) {

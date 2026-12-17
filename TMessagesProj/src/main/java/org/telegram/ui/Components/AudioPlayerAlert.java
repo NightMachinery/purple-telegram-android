@@ -207,7 +207,7 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
     private final PurplePlaylistsAudioQueue purpleQueue;
 
     private boolean hasPlaylistRows() {
-        return purpleQueue != null || playlist.size() > 1;
+        return purpleQueue != null || MediaController.getInstance().purplePins.active() || playlist.size() > 1;
     }
     private MessageObject lastMessageObject;
     private boolean noforwards;
@@ -2080,6 +2080,7 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
     @Override
     public void dismiss() {
         if (purpleQueue != null) purpleQueue.close();
+        MediaController.getInstance().purplePins.dismiss(this);
         super.dismiss();
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.messagePlayingDidReset);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.messagePlayingPlayStateChanged);
@@ -2498,7 +2499,7 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
             if (searchWas) {
                 return (padWithItem ? 1 : 0) + searchResult.size();
             }
-            return playlist.size() > 1 ? (padWithItem ? 1 : 0) + playlist.size() : 0;
+            return hasPlaylistRows() ? (padWithItem ? 1 : 0) + playlist.size() : 0;
         }
 
         @Override
@@ -2868,6 +2869,13 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
         final ItemOptions o = ItemOptions.makeOptions(container, resourcesProvider, v, true);
         org.telegram.messenger.purple.PurpleMediaSave.addAudioOption(o, messageObject);
         ItemOptions o2 = buildSaveOptions(o, messageObject);
+        if (purpleQueue == null && !isProfilePlaylist) {
+            MediaController.getInstance().purplePins.menu(o, messageObject, this, () -> {
+                if (searching) actionBar.closeSearchField();
+                listAdapter.notifyDataSetChanged();
+                layoutManager.scrollToPosition(0);
+            });
+        }
         if (!isMyList()) {
             o.addIf(!noforwards, R.drawable.msg_stories_save, getString(R.string.AudioSaveTo), () -> o.openSwipeback(o2));
             if (!noforwards && o.getLast() != null)

@@ -30,7 +30,7 @@ file TMessagesProj/src/main/java/org/telegram/messenger/DownloadController.java 
 file TMessagesProj/src/main/java/org/telegram/messenger/FileLoadOperation.java 5 0 5
 file TMessagesProj/src/main/java/org/telegram/messenger/FileLoader.java 9 2 5
 file TMessagesProj/src/main/java/org/telegram/messenger/LocaleController.java 1 0 1
-file TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java 201 38 56
+file TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java 227 38 58
 file TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java 19 2 14
 file TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java 1 1 1
 file TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java 67 3 30
@@ -73,7 +73,7 @@ file TMessagesProj/src/main/java/org/telegram/ui/Cells/ProfileSearchCell.java 1 
 file TMessagesProj/src/main/java/org/telegram/ui/Cells/UserCell.java 1 1 1
 file TMessagesProj/src/main/java/org/telegram/ui/Cells/UserCell2.java 1 1 1
 file TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java 98 38 56
-file TMessagesProj/src/main/java/org/telegram/ui/Components/AudioPlayerAlert.java 51 21 30
+file TMessagesProj/src/main/java/org/telegram/ui/Components/AudioPlayerAlert.java 60 22 30
 file TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java 168 26 30
 file TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java 10 0 3
 file TMessagesProj/src/main/java/org/telegram/ui/Components/ChatNotificationsPopupWrapper.java 4 4 4

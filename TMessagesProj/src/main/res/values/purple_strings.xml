@@ -271,6 +271,9 @@
     <string name="PurpleTradesEmpty">No recent Last Seen Peeks.</string>
     <string name="PurpleTradesInfo">What each Last Seen Peek read, and when. A read is forgotten once it is older than trade_remember.</string>
     <string name="PurplePeekAction">Peek Last Seen</string>
+    <string name="PurpleMusicOnlyPinned">Show only pinned songs</string>
+    <string name="PurpleMusicShowAll">Show all songs</string>
+    <string name="PurpleMusicPinsFailed">Could not load pinned songs. Try again.</string>
     <string name="PurplePinnedMusicAction">Download all pinned songs</string>
     <string name="PurplePinnedMusicDownload">Download</string>
     <string name="PurplePinnedMusicBefore">Songs before each pinned song (0–20)</string>

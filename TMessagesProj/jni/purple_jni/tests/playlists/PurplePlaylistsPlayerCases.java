@@ -515,7 +515,35 @@ public final class PurplePlaylistsPlayerCases {
         }
     }
 
+    private static void pinned() throws Exception {
+        PurplePinnedSongs pins = new PurplePinnedSongs();
+        MessageObject current = new MessageObject(0, wire(song(0)), false, false);
+        MessageObject other = new MessageObject(0, wire(song(1)), false, false);
+        other.messageOwner.id = current.getId();
+        MessageObject voice = new MessageObject(0, wire(song(2)), false, false);
+        voice.voice = true;
+        pins.add(-70, new MessageObject(0, wire(song(0)), false, false));
+        pins.add(-70, current);
+        pins.add(-72, voice);
+        pins.add(-71, other);
+        pins.add(-70, new MessageObject(0, wire(song(3)), false, false));
+        ArrayList<MessageObject> rows = pins.oldestFirst(current);
+        check(rows.size() == 2 && rows.get(0) == other && rows.get(1) == current,
+                "pins exclude voice and wrong peers, deduplicate pages and retain migrated IDs");
+        check(PurplePinnedSongs.entry(2, true, false) == 1 && PurplePinnedSongs.entry(2, false, false) == 0,
+                "next and previous enter opposite ends of pinned music");
+        check(PurplePinnedSongs.entry(2, true, true) == 0 && PurplePinnedSongs.entry(1, false, true) == 0,
+                "reverse order and single pin entry");
+        ArrayList<MessageObject> original = new ArrayList<>();
+        original.add(new MessageObject(0, wire(song(0)), false, false));
+        PurplePinnedSongs.restore(original, current);
+        check(original.size() == 1 && original.get(0) == current, "restore keeps playing identity without duplicates");
+        PurplePinnedSongs.restore(original, other);
+        check(original.size() == 2 && original.contains(other), "restore includes a playing pin outside loaded history");
+    }
+
     public static void main(String[] args) throws Exception {
+        pinned();
         offlineRetained();
         lookAhead();
         traversal(); presentedQueue(); fences(); failures(); interruptions();

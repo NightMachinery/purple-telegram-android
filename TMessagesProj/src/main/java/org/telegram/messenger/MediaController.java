@@ -1163,6 +1163,17 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
 
     public org.telegram.messenger.purple.PurplePlaylistsPlayer purplePlaylists() { return purplePlaylists; }
 
+    public final org.telegram.ui.PurplePinnedMusicFilter purplePins = new org.telegram.ui.PurplePinnedMusicFilter(this);
+
+    public void purpleReplaceMusic(ArrayList<MessageObject> songs) {
+        playlist.clear();
+        playlist.addAll(songs);
+        playlistMap.clear();
+        for (MessageObject song : playlist) playlistMap.put(song.getId(), song);
+        currentPlaylistNum = Math.max(0, playlist.indexOf(playingMessageObject));
+        if (SharedConfig.shuffleMusic) buildShuffledPlayList();
+    }
+
     public void purplePlaylistRelease(boolean stop) {
         clearPlaylist();
         if (stop) cleanupPlayer(true, true);
@@ -1777,6 +1788,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
     }
 
     private void clearPlaylist() {
+        purplePins.clear();
         currentSavedMusicList = null;
         playlist.clear();
         playlistMap.clear();
@@ -1969,6 +1981,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
             }
         } else if (id == NotificationCenter.musicDidLoad) {
             if (purplePlaylists.active()) return;
+            if (purplePins.active()) return;
             long did = (Long) args[0];
             long topicId = (Long) args[3];
             if (playingMessageObject != null && playingMessageObject.isMusic() && playingMessageObject.getDialogId() == did && playlistTopicId == topicId && !playingMessageObject.scheduled) {
@@ -1995,6 +2008,10 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
         } else if (id == NotificationCenter.mediaDidLoad) {
             if (purplePlaylists.active()) return;
             int guid = (Integer) args[3];
+            if (purplePins.active() && guid == playlistClassGuid) {
+                loadingPlaylist = false;
+                return;
+            }
             if (guid == playlistClassGuid && playingMessageObject != null) {
                 long did = (Long) args[0];
                 int type = (Integer) args[4];
@@ -2848,6 +2865,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
 
     public void loadMoreMusic() {
         if (purplePlaylists.active()) return;
+        if (purplePins.active()) return;
         if (currentSavedMusicList != null) {
             currentSavedMusicList.load();
             return;
@@ -2978,6 +2996,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
         clearPlaylist();
         playlistGlobalSearchParams = params;
         playlistTopicId = topicId;
+        purplePins.scope(current.getDialogId(), topicId, mergeDialogId);
         boolean isSecretChat = !messageObjects.isEmpty() && DialogObject.isEncryptedDialog(messageObjects.get(0).getDialogId());
         int minId = Integer.MAX_VALUE;
         int maxId = Integer.MIN_VALUE;
@@ -3062,6 +3081,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
         currentPlaylistNum = index;
         playMusicAgain = true;
         MessageObject messageObject = playlist.get(currentPlaylistNum);
+        if (purplePins.active() && SharedConfig.shuffleMusic) currentPlaylistNum = shuffledPlaylist.indexOf(messageObject);
         if (playingMessageObject != null && !isSamePlayingMessage(messageObject)) {
             playingMessageObject.resetPlayingProgress();
         }
@@ -3075,6 +3095,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
 
     private void purpleSleepNextMessage(boolean byStop) {
         if (purplePlaylists.next(byStop)) return;
+        if (purplePins.enter(true)) return;
         ArrayList<MessageObject> currentPlayList = SharedConfig.shuffleMusic ? shuffledPlaylist : playlist;
 
         if (byStop && (SharedConfig.repeatMode == 2 || SharedConfig.repeatMode == 1 && currentPlayList.size() == 1) && !forceLoopCurrentPlaylist) {
@@ -3142,6 +3163,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
 
     public void playPreviousMessage() {
         if (purplePlaylists.previous()) return;
+        if (purplePins.enter(false)) return;
         ArrayList<MessageObject> currentPlayList = SharedConfig.shuffleMusic ? shuffledPlaylist : playlist;
         if (currentPlayList.isEmpty() || currentPlaylistNum < 0 || currentPlaylistNum >= currentPlayList.size()) {
             return;
@@ -4408,6 +4430,10 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
         boolean oldShuffle = SharedConfig.shuffleMusic;
         SharedConfig.setPlaybackOrderType(type);
         if (purplePlaylists.modes()) return;
+        if (purplePins.outside()) {
+            if (SharedConfig.shuffleMusic) buildShuffledPlayList();
+            return;
+        }
         if (oldShuffle != SharedConfig.shuffleMusic) {
             if (SharedConfig.shuffleMusic) {
                 buildShuffledPlayList();

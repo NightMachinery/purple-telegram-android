@@ -725,3 +725,20 @@ minutes. Sync Off is read before any automatic network lookup. Keep downloaded
 continues to govern retention after explicit Download all, not automatic Add
 requests. Real application integration, route-migration preservation, fresh prune
 witnesses, large-history parity and runtime visual/provider checks remain pending.
+
+
+## Pinned songs in the chat player
+
+The player’s overflow menu offers **Show only pinned songs** for regular
+chat music. The filter pages through the same pinned-message search as the
+download action, scoped to the current topic or including migrated history.
+It skips other message types, album neighbours and duplicates. An empty
+or failed search keeps the current queue. Closing the sheet cancels a search
+that is still running.
+
+AudioPlayerAlert searches and displays the filtered queue, even for one pin.
+MediaController uses it for next, previous, shuffle and repeat, and keeps
+ordinary history pages out until **Show all songs** restores the chat queue.
+An unpinned song already playing can finish. The next step enters pinned
+music without restarting the current song. The filter stays with that queue
+when the sheet closes and resets when a new queue replaces it.
