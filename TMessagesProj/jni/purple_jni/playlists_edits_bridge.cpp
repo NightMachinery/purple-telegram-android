@@ -147,7 +147,6 @@ PlaylistEditResult Apply(JNIEnv *env, Editor &editor, const PlaylistLibrary &lib
         jintArray numbers, uint64_t now) {
     const auto self = editor.self;
     switch (kind) {
-    case 0: return CreatePlaylist(library, title, entropy, now, self);
     case 1: {
         const auto parsed = ParsePlaylistLibrary(Read(env, source), self, std::nullopt);
         if (!parsed) return { .error = parsed.status == PlaylistLibraryStatus::NewerFormat
@@ -163,6 +162,7 @@ PlaylistEditResult Apply(JNIEnv *env, Editor &editor, const PlaylistLibrary &lib
     case 3: return DeletePlaylist(library, id, now, self);
     case 4: return RestorePlaylist(library, id, now, self);
     case 5: return DeleteForeverPlaylist(library, id, self);
+    case 0:
     case 6: {
         const auto texts = Texts(env, songs);
         if (texts.size() % 5 || !numbers) throw std::invalid_argument("Invalid playlist song columns");
@@ -182,7 +182,15 @@ PlaylistEditResult Apply(JNIEnv *env, Editor &editor, const PlaylistLibrary &lib
             input.push_back({ *doc, *peer, values[i * 2], texts[i * 5 + 2],
                 { texts[i * 5 + 3], texts[i * 5 + 4], values[i * 2 + 1] } });
         }
-        return AddPlaylistSongs(library, id, input, now, self);
+        if (kind == 6) return AddPlaylistSongs(library, id, input, now, self);
+        const auto created = CreatePlaylist(library, title, entropy, now, self);
+        if (!created || input.empty()) return created;
+        auto added = AddPlaylistSongs(created.library, created.playlistId, input, now, self);
+        if (added) {
+            added.undo = { .kind = PlaylistUndoKind::Copy, .playlistId = created.playlistId,
+                .expectedCopiedPlaylist = added.library.playlists.at(created.playlistId) };
+        }
+        return added;
     }
     case 7:
     case 8: {

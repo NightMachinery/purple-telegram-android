@@ -41,6 +41,7 @@ public final class PurplePlaylistsAdd {
         }
         public boolean submitted() { return submitted; }
         PurplePlaylistsEdits.Command command(String id, long now) { return PurplePlaylistsEdits.Command.add(id, songs, now); }
+        PurplePlaylistsEdits.Command create(String title, long now) { return PurplePlaylistsEdits.Command.createWithSongs(title, songs, now); }
         void consume() { submitted = true; }
         void releaseRefused() { submitted = false; }
     }

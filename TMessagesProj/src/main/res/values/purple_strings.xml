@@ -1247,7 +1247,7 @@
     <string name="PurplePlaylistsOpenPlayer">Open music player</string>
     <string name="PurplePlaylistsLibraryEmptyTitle">No playlists yet</string>
     <string name="PurplePlaylistsLibraryEmptyHint">Keep songs from different chats together. Start with a playlist, then add music from a message.</string>
-    <string name="PurplePlaylistsChooserEmptyHint">Create a playlist, then choose it to add your selection.</string>
+    <string name="PurplePlaylistsChooserEmptyHint">Create a playlist to add your selection.</string>
     <string name="PurplePlaylistsDeletedEmptyTitle">No deleted playlists</string>
     <string name="PurplePlaylistsDeletedEmptyHint">Playlists you delete appear here so you can restore them.</string>
     <string name="PurplePlaylistsSongsEmptyTitle">No songs yet</string>
@@ -1291,6 +1291,7 @@
     <string name="PurplePlaylistsAdd">Add to playlist</string>
     <string name="PurplePlaylistsAddChoose">Choose a playlist for %1$d songs (%2$d skipped).</string>
     <string name="PurplePlaylistsAddResult">Added: %1$d. Relinked: %2$d. Unchanged: %3$d. Skipped: %4$d.</string>
+    <string name="PurplePlaylistsAddedTo">Added to %1$s</string>
     <string name="PurplePlaylistsAddSubmitted">Adding tracks…</string>
     <string name="PurplePlaylistsAddRefused">No tracks were added. Choose a playlist to try again.</string>
     <string name="PurplePlaylistsAddUnknown">Check the destination playlist to see which tracks were added.</string>

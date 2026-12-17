@@ -33,10 +33,12 @@ public final class PurplePlaylistsScreen implements AutoCloseable {
         public final int added, relinked, removed, unchanged;
         private final Scope scope;
         private final PurplePlaylistsWorker.Undo history;
+        private final PurplePlaylistsWorker.Snapshot savedAdd;
         private State(Scope scope, PurplePlaylistsWorker.Outcome result, AddOutcome addOutcome) {
             this.scope = scope;
             history = result.snapshot == null ? null : result.undo;
             this.addOutcome = addOutcome;
+            savedAdd = addOutcome == AddOutcome.Saved ? result.snapshot : null;
             status = Status.valueOf(result.status.name());
             storageStatus = result.storeStatus == null ? "" : result.storeStatus.name();
             cleanup = result.cleanup;
@@ -56,6 +58,16 @@ public final class PurplePlaylistsScreen implements AutoCloseable {
             editedPlaylistId = edit == null ? "" : edit.playlistId;
             added = edit == null ? 0 : edit.added; relinked = edit == null ? 0 : edit.relinked;
             removed = edit == null ? 0 : edit.removed; unchanged = edit == null ? 0 : edit.unchanged;
+        }
+        public void undoSavedAdd(Runnable refused) {
+            main();
+            if (savedAdd == null || !historyChanged || UserConfig.selectedAccount != scope.account) return;
+            PurplePlaylistsWorker worker = PurplePlaylistsWorkers.acquire(scope.account);
+            if (worker == null || worker.undo(savedAdd, history, System.currentTimeMillis(),
+                    new PurplePlaylistsWorker.Target<>(worker, AndroidUtilities::runOnUIThread,
+                            () -> UserConfig.selectedAccount == scope.account, (owner, result) -> {
+                                if (!result.ready()) refused.run();
+                            })).admission != PurplePlaylistsWorker.Admission.Accepted) refused.run();
         }
         public boolean ready() { return status == Status.Ready && view != null; }
         public boolean partial() {
@@ -82,6 +94,7 @@ public final class PurplePlaylistsScreen implements AutoCloseable {
     private PurplePlaylistsWorker.Undo undo;
     private PurplePlaylistsWorker.Request pending;
     private PurplePlaylistsAdd.Selection pendingAdd;
+    private PurplePlaylistsEdits.Command queuedAdd;
     private String selectedId = "";
     private final AutoCloseable syncObservation;
     private boolean syncDirty;
@@ -128,9 +141,9 @@ public final class PurplePlaylistsScreen implements AutoCloseable {
 
     public boolean refresh() {
         main();
-        if (!available()) return false;
+        if (!available() || pendingAdd != null) return false;
         if (pending != null) pending.cancel();
-        pending = null; pendingAdd = null; snapshot = null; undo = null;
+        pending = null; snapshot = null; undo = null;
         return admit(worker.read(selectedId, target()));
     }
     public boolean select(String playlistId) {
@@ -161,10 +174,23 @@ public final class PurplePlaylistsScreen implements AutoCloseable {
     }
     public boolean add(String id, PurplePlaylistsAdd.Selection selection) {
         main();
-        if (!available() || pending != null || snapshot == null || selection == null || selection.account != scope.account
-                || !selection.available() || !worker.matches(selection.captured)) return false;
-        if (!edit(selection.command(id, System.currentTimeMillis()))) return false;
-        selection.consume();
+        return canAdd(selection) && submitAdd(selection, selection.command(id, System.currentTimeMillis()));
+    }
+    public boolean createAndAdd(String title, PurplePlaylistsAdd.Selection selection) {
+        main();
+        return canAdd(selection) && submitAdd(selection, selection.create(title, System.currentTimeMillis()));
+    }
+    private boolean canAdd(PurplePlaylistsAdd.Selection selection) {
+        return available() && pendingAdd == null && selection != null && selection.account == scope.account
+                && selection.available() && worker.matches(selection.captured);
+    }
+    private boolean submitAdd(PurplePlaylistsAdd.Selection selection, PurplePlaylistsEdits.Command command) {
+        if (pending != null && snapshot == null) {
+            queuedAdd = command;
+        } else {
+            if (!edit(command)) return false;
+            selection.consume();
+        }
         pendingAdd = selection;
         return true;
     }
@@ -269,7 +295,18 @@ public final class PurplePlaylistsScreen implements AutoCloseable {
         main();
         pending = null; snapshot = result.snapshot; undo = result.undo;
         AddOutcome addOutcome = AddOutcome.None;
-        if (pendingAdd != null) {
+        if (queuedAdd != null) {
+            if (syncDirty && !syncing) {
+                syncDirty = false;
+                if (admit(worker.read(selectedId, target()))) return;
+            }
+            PurplePlaylistsEdits.Command command = queuedAdd;
+            PurplePlaylistsAdd.Selection selection = pendingAdd;
+            queuedAdd = null;
+            pendingAdd = null;
+            if (result.ready() && canAdd(selection) && submitAdd(selection, command)) return;
+            addOutcome = AddOutcome.Refused;
+        } else if (pendingAdd != null) {
             if (result.edit != null && result.ready()) addOutcome = AddOutcome.Saved;
             else if (result.edit != null && result.libraryCommitted) addOutcome = AddOutcome.Partial;
             else if (!result.libraryMayHaveChanged && !result.stateMayHaveChanged
@@ -283,7 +320,7 @@ public final class PurplePlaylistsScreen implements AutoCloseable {
         }
         Listener target = listener.get();
         if (target != null) target.playlistsChanged(new State(scope, result, addOutcome));
-        if (syncDirty && !syncing && available()) { syncDirty = false; refresh(); }
+        if (syncDirty && pending == null && !syncing && available()) { syncDirty = false; refresh(); }
     }
     @Override public void close() {
         main();
@@ -292,6 +329,6 @@ public final class PurplePlaylistsScreen implements AutoCloseable {
         manualSync = null; syncing = false; ++syncGeneration;
         try { syncObservation.close(); } catch (Exception ignored) { }
         if (pending != null) pending.cancel();
-        pending = null; pendingAdd = null; snapshot = null; undo = null; listener.clear();
+        pending = null; pendingAdd = null; queuedAdd = null; snapshot = null; undo = null; listener.clear();
     }
 }

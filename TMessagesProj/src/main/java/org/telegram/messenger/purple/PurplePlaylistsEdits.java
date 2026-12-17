@@ -53,8 +53,11 @@ final class PurplePlaylistsEdits implements AutoCloseable {
             }
         }
         static Command create(String title, long now) {
+            return createWithSongs(title, null, now);
+        }
+        static Command createWithSongs(String title, Song[] songs, long now) {
             byte[] entropy = new byte[10]; new SecureRandom().nextBytes(entropy);
-            return create(title, entropy, now);
+            return new Command(Kind.Create, "", title, entropy, null, "", null, songs, now);
         }
         static Command create(String title, byte[] entropy, long now) {
             return new Command(Kind.Create, "", title, entropy, null, "", null, null, now);

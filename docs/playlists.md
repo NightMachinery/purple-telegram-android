@@ -564,12 +564,16 @@ No full-43/AGP/resource/application/native audio pass is claimed.
 
 The single-message menu and multi-selection action bar delegate to PurpleChatHooks.
 They open the existing Playlists UniversalFragment as a chooser with stock rows,
-Create dialog and Undo bulletin. Create makes an empty playlist first; choosing
-its row is the separate explicit Add. The chooser reports skipped inputs and the
-shared model's added, relinked and unchanged counts. Confirmed partial library
-writes retain their counts and Undo alongside the partial-status notice. No-op
-results remain visible even without a success bulletin. A submitted selection is
-consumed once, including after failure; Refresh never silently repeats an Add.
+Create dialog and Undo bulletin. Saving a new name creates the playlist with
+the selection. The JNI editor runs Create and Add in memory before publishing
+once. The same exact-content check used for copies lets Undo move the new
+playlist and its tracks to Recently deleted together. Library Create stays empty.
+
+An Add during a sync read waits for the snapshot and rechecks the selection.
+Closing the picker drops an unsent request. A successful Add returns to chat
+with the destination and Undo. Mixed and unchanged results show the counts.
+Partial writes keep the picker open with their counts and recovery options.
+Refresh never silently repeats a submitted Add.
 
 PurplePlaylistsAdd captures account/lifetime and immutable regular-music metadata
 at the command. It retains no MessageObject or raw wire references. Secret,

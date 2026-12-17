@@ -29,6 +29,7 @@ import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.ActionBarMenuItem;
 import org.telegram.ui.ActionBar.ActionBarMenuSubItem;
 import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.Bulletin;
 import org.telegram.ui.Components.BulletinFactory;
@@ -257,7 +258,9 @@ public final class PurplePlaylistsActivity extends UniversalFragment implements 
         if (!visible || screen == null) return;
         if (adding != null && value.addOutcome != PurplePlaylistsScreen.AddOutcome.None) {
             switch (value.addOutcome) {
-                case Saved: addResultText = addResult(value); break;
+                case Saved:
+                    showAdded(value);
+                    return;
                 case Partial: addResultText = addResult(value) + " " + text("Partial"); break;
                 case Refused: addResultText = text("AddRefused"); break;
                 case Unknown: addResultText = text("AddUnknown"); break;
@@ -311,6 +314,28 @@ public final class PurplePlaylistsActivity extends UniversalFragment implements 
         if (visible && screen != null && currentAccount == org.telegram.messenger.UserConfig.selectedAccount
                 && BulletinFactory.canShowBulletin(this))
             BulletinFactory.of(this).createErrorBulletin(text("RefreshNeeded")).show();
+    }
+    private void showAdded(PurplePlaylistsScreen.State value) {
+        BaseFragment chat = getParentLayout().getBackgroundFragment();
+        String counts = addResult(value);
+        String title = counts;
+        for (PurplePlaylistsView.Row row : value.view.playlists) {
+            if (row.id.equals(value.editedPlaylistId) && value.added > 0) {
+                title = LocaleController.formatString("PurplePlaylistsAddedTo", 0, row.title);
+                break;
+            }
+        }
+        finishFragment();
+        if (!BulletinFactory.canShowBulletin(chat)) return;
+        BulletinFactory factory = BulletinFactory.of(chat);
+        if (value.historyChanged) {
+            Runnable undo = () -> value.undoSavedAdd(() -> {
+                if (BulletinFactory.canShowBulletin(chat)) factory.createErrorBulletin(text("RefreshNeeded")).show();
+            });
+            if (adding.skipped + value.unchanged + value.relinked > 0 && value.added > 0)
+                factory.createSimpleBulletin(R.raw.done, title, counts, historyButton(value), undo).show();
+            else factory.createSimpleBulletin(R.raw.done, title, historyButton(value), undo).show();
+        } else factory.createSimpleBulletin(R.raw.done, counts).show();
     }
     private String addResult(PurplePlaylistsScreen.State value) {
         return org.telegram.messenger.LocaleController.formatString("PurplePlaylistsAddResult", 0,
@@ -668,8 +693,14 @@ public final class PurplePlaylistsActivity extends UniversalFragment implements 
         dialog.setTitle(text(row == null ? "Create" : "Rename")); dialog.setView(box);
         dialog.setNegativeButton(getString(R.string.Cancel), null);
         dialog.setPositiveButton(getString(R.string.Save), (d, which) -> {
-            if (!unchanged(expected)) return;
-            try { submit(row == null ? screen.create(input.getText().toString()) : screen.rename(row.id, input.getText().toString())); }
+            if (adding != null ? !editable() : !unchanged(expected)) return;
+            try {
+                String title = input.getText().toString();
+                if (adding != null) {
+                    addResultText = null;
+                    submit(screen.createAndAdd(title, adding));
+                } else submit(row == null ? screen.create(title) : screen.rename(row.id, title));
+            }
             catch (IllegalArgumentException e) { if (BulletinFactory.canShowBulletin(this)) BulletinFactory.of(this).createErrorBulletin(text("InvalidEdit")).show(); }
         });
         showDialog(dialog.create()); input.requestFocus(); AndroidUtilities.showKeyboard(input);

@@ -279,6 +279,19 @@ public final class PurplePlaylistsViewCases {
             check(!screen.create("Double"), "screen suppresses overlapping edits");
             state = ui.next(); String id = state.editedPlaylistId;
             check(state.ready() && state.libraryCommitted && state.stateCommitted && state.canUndo, "confirmed edit exposes owned Undo and honest flags");
+            PurplePlaylistsAdd.Selection immediate = selection(music(0, 27, 44, "First"));
+            check(!state.view.playlists.get(0).partial && immediate.available(), "created row and selection are usable");
+            check(worker.postStore(null, (store, self) -> worker.syncChanged(store.setSync(store.read(), false)),
+                    () -> { throw new AssertionError("sync checkpoint refused"); }, false), "sync after create");
+            ui.take().run();
+            check(immediate.available() && screen.add(id, immediate), "tap on created row waits for observed sync read");
+            check(!screen.add(id, immediate), "second tap cannot queue a duplicate");
+            state = ui.next();
+            check(state.ready() && state.addOutcome == PurplePlaylistsScreen.AddOutcome.Saved
+                    && state.added == 1 && immediate.submitted(), "read completion delivers only the queued add result");
+            check(state.canUndo && screen.remove(id, new String[] { "44" }), "queued add offers Undo and updates selection");
+            check(ui.next().view.playlists.get(0).songCount == 0, "remove queued test track");
+            check(screen.setSync(true) && ui.next().ready(), "restore original sync setting");
             check(screen.select(id), "detail selection schedules actor read");
             state = ui.next(); check(state.view.detail.row.title.equals("Screen 🎵"), "screen detail projects selected actual playlist");
             check(state.keepPreference == PurplePlaylistsDownloadsCore.Preference.Inherit && Boolean.TRUE.equals(state.keepDefault),
@@ -370,6 +383,17 @@ public final class PurplePlaylistsViewCases {
             state = ui.next(); check(state.ready() && state.canRedo && state.view.playlists.size() == 1
                     && state.view.deleted.stream().anyMatch(row -> row.id.equals(copyId)), "copy Undo hides only the new copy");
             captureRefusals();
+            PurplePlaylistsAdd.Selection initial = selection(music(0, 25, 55, "One"), music(0, 26, 56, "Two"));
+            check(screen.refresh() && screen.createAndAdd("New mix", initial), "create with selection waits for read");
+            state = ui.next();
+            String mixId = state.editedPlaylistId;
+            check(state.ready() && state.addOutcome == PurplePlaylistsScreen.AddOutcome.Saved && state.added == 2
+                    && initial.submitted() && state.view.playlists.stream().anyMatch(row -> row.id.equals(mixId)
+                    && row.title.equals("New mix") && row.songCount == 2), "creation saves both songs in one result");
+            check(screen.applyHistory(state) && ui.next().view.playlists.size() == 1, "Undo removes mix and songs");
+            PurplePlaylistsAdd.Selection retry = selection(music(0, 28, 57, "Retry"));
+            check(screen.createAndAdd(" ", retry) && ui.next().addOutcome == PurplePlaylistsScreen.AddOutcome.Refused
+                    && retry.available(), "invalid title publishes nothing and keeps selection available");
             org.telegram.messenger.MessageObject first = music(0, 30, -1, "Original 🎵");
             org.telegram.messenger.MessageObject second = music(0, 31, 7, "Second");
             PurplePlaylistsAdd.Selection adding = selection(first, second, second, null);

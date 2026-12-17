@@ -32,6 +32,23 @@ public final class PurplePlaylistsEditsCases {
     }
     private static void operations() throws Exception {
         try (Session s = new Session()) {
+            PurplePlaylistsEdits.Result invalid = s.prepare(PurplePlaylistsEdits.Command.createWithSongs("Mix",
+                    new PurplePlaylistsEdits.Song[] { song("0", 9) }, 100));
+            check(!invalid.valid() && invalid.library() == null, "invalid initial song cannot publish an empty playlist");
+            PurplePlaylistsEdits.Result created = s.apply(PurplePlaylistsEdits.Command.createWithSongs("Mix",
+                    new PurplePlaylistsEdits.Song[] { song(HIGH, 9), song("7", 10) }, 100));
+            String id = created.playlistId;
+            check(created.added == 2 && json(s.state).getJSONObject("recent_use").getLong(id) == 100,
+                    "create with songs reports both additions and marks recent use");
+            s.apply(PurplePlaylistsEdits.Command.undo(200));
+            check(PurplePlaylistsView.project(s.library, s.state, 101, id).detail.row.deleted,
+                    "one Undo hides the populated playlist");
+            s.apply(PurplePlaylistsEdits.Command.undo(300));
+            PurplePlaylistsView.Detail detail = PurplePlaylistsView.project(s.library, s.state, 101, id).detail;
+            check(!detail.row.deleted && detail.songs.size() == 2 && detail.songs.get(0).documentId.equals(HIGH),
+                    "one Redo restores playlist identity and initial order");
+        }
+        try (Session s = new Session()) {
             String id = s.create("音楽 🎧", 1, 100);
             JSONObject playlist = json(s.library).getJSONObject("playlists").getJSONObject(id);
             check(playlist.toString().contains("音楽 🎧"), "UTF8 title survives real core serialization");

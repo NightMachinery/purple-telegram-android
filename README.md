@@ -71,6 +71,10 @@ documents without those attributes can be excluded even when named MP3 or M4A.
 
 ### Media playback
 
+Choose **Add to playlist** on a music message to save it to an existing
+playlist or create one with the selected songs. [Playlists](docs/playlists.md)
+covers Undo, sync and offline storage.
+
 Sleep timer behavior and current qualification limits are documented in
 [Sleep timer](docs/sleep-timer.md).
 
