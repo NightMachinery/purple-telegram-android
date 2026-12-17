@@ -7,8 +7,11 @@ identities are never persisted or synchronized.
 The player and viewer reuse stock menus, moon, palettes and duration wheels.
 The video settings menu supplies a dark palette to the timer rows so their
 labels, icon and selection highlight match the stock dark popup.
-The timer keeps its normal player position when the playback speed control
-is hidden. Its menu opens within the visible player window. The compact strip
+AudioPlayerAlert places the moon between Next and the overflow menu in the
+six-button playback row. It uses the same 48 dp ActionBarMenuItem target,
+selector and player tint as the overflow button. A timed countdown replaces
+the icon in the active colour. Speed and duration keep their own line.
+The menu opens within the visible player window. The compact strip
 shows the active countdown. Neither PiP form gets a timer
 control. Gallery selections use typed process-local source identities, retained
 across quality reconstruction and PiP, rather than invented Telegram IDs or

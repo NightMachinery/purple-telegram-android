@@ -170,7 +170,6 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
     private boolean slidingSpeed;
     private ActionBarMenuSubItem[] speedItems = new ActionBarMenuSubItem[6];
     private TextView durationTextView;
-    private org.telegram.ui.PurpleSleepTimerUI.Button purpleSleepButton;
     private ActionBarMenuItem repeatButton;
     private ActionBarMenuSubItem repeatSongItem;
     private ActionBarMenuSubItem repeatListItem;
@@ -183,7 +182,7 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
     private ActionBarMenuItem addItem;
     private ActionBarMenuItem searchItem;
     private boolean blurredAnimationInProgress;
-    private View[] buttons = new View[5];
+    private View[] buttons = new View[6];
     private SpringAnimation seekBarBufferSpring;
 
     private boolean draggingSeekBar;
@@ -551,7 +550,6 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
                 if (playbackSpeedButton != null && durationTextView != null) {
                     int x = durationTextView.getLeft() - dp(4) - playbackSpeedButton.getMeasuredWidth();
                     playbackSpeedButton.layout(x, playbackSpeedButton.getTop(), x + playbackSpeedButton.getMeasuredWidth(), playbackSpeedButton.getBottom());
-                    org.telegram.ui.PurpleSleepTimerUI.layoutBeside(purpleSleepButton, playbackSpeedButton);
                 }
             }
 
@@ -768,15 +766,12 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
             return true;
         });
         updatePlaybackButton(false);
-        purpleSleepButton = new org.telegram.ui.PurpleSleepTimerUI.Button(context, resourcesProvider, false, org.telegram.messenger.purple.PurpleSleepTimerRules.Slot.AUDIO);
-        playerLayout.addView(purpleSleepButton, LayoutHelper.createFrame(36, 36, Gravity.TOP | Gravity.RIGHT, 0, 86, 56, 0));
 
         FrameLayout bottomView = new FrameLayout(context) {
             @Override
             protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
-                int dist = ((right - left) - dp(8 + 48 * 5)) / 4;
-                for (int a = 0; a < 5; a++) {
-                    int l = dp(4 + 48 * a) + dist * a;
+                for (int a = 0; a < buttons.length; a++) {
+                    int l = org.telegram.ui.PurpleSleepTimerUI.controlLeft(right - left, buttons[a].getMeasuredWidth(), dp(4), a, buttons.length);
                     int t = dp(9);
                     buttons[a].layout(l, t, l + buttons[a].getMeasuredWidth(), t + buttons[a].getMeasuredHeight());
                 }
@@ -1098,7 +1093,8 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
         bottomView.addView(nextButton, LayoutHelper.createFrame(48, 48, Gravity.LEFT | Gravity.TOP));
         nextButton.setContentDescription(LocaleController.getString(R.string.Next));
 
-        buttons[4] = optionsButton = new ActionBarMenuItem(context, null, 0, iconColor, false, resourcesProvider);
+        buttons[4] = org.telegram.ui.PurpleSleepTimerUI.addPlayerButton(bottomView, resourcesProvider);
+        buttons[5] = optionsButton = new ActionBarMenuItem(context, null, 0, iconColor, false, resourcesProvider);
         optionsButton.setIcon(optionsIcon = new ChooseQualityLayout.QualityIcon(context, R.drawable.ic_ab_other, resourcesProvider));
         optionsButton.setLongClickEnabled(false);
         optionsButton.setAdditionalYOffset(-dp(157 + 40));

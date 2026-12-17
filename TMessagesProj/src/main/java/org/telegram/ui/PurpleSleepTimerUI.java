@@ -18,6 +18,7 @@ import org.telegram.ui.ActionBar.ActionBarMenuSubItem;
 import org.telegram.ui.ActionBar.ActionBarPopupWindow.ActionBarPopupWindowLayout;
 import org.telegram.ui.ActionBar.BottomSheet;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Stories.recorder.ButtonWithCounterView;
 import org.telegram.ui.Components.LayoutHelper;
@@ -42,10 +43,18 @@ public final class PurpleSleepTimerUI {
         return true;
     }
 
-    public static void layoutBeside(View button, View speed) {
-        if (button == null || speed == null || speed.getVisibility() != View.VISIBLE) return;
-        final int right = speed.getLeft();
-        button.layout(right - button.getMeasuredWidth(), speed.getTop(), right, speed.getBottom());
+    public static int controlLeft(int width, int button, int inset, int index, int count) {
+        int edge = Math.min(inset, Math.max(0, (width - count * button) / 2));
+        return edge + Math.round((width - 2 * edge - button) * (float) index / (count - 1));
+    }
+
+    public static Button addPlayerButton(FrameLayout row, Theme.ResourcesProvider provider) {
+        Button timer = new Button(row.getContext(), provider, false, Slot.AUDIO);
+        ThemeBind.selectorBackground(timer, Theme.createSelectorDrawable(
+                Theme.getColor(Theme.key_listSelector, provider), 1, dp(18)), null,
+                ThemeBind.of(Theme.key_listSelector), provider);
+        row.addView(timer, LayoutHelper.createFrame(48, 48, Gravity.LEFT | Gravity.TOP));
+        return timer;
     }
 
     static int menuOffset(int visibleTop, int visibleBottom, int buttonTop, int buttonHeight, int menuHeight) {
@@ -114,7 +123,7 @@ public final class PurpleSleepTimerUI {
         private boolean eligibleSurface = true;
 
         public Button(Context context, Theme.ResourcesProvider provider, boolean compactOnly, Slot slot) {
-            super(context, null, 0, Theme.getColor(Theme.key_player_time, provider), false, provider);
+            super(context, null, 0, Theme.getColor(Theme.key_player_button, provider), false, provider);
             this.provider = provider;
             this.compactOnly = compactOnly;
             this.slot = slot;
@@ -125,6 +134,10 @@ public final class PurpleSleepTimerUI {
             countdown = new TextView(context);
             countdown.setGravity(Gravity.CENTER);
             countdown.setTextSize(13);
+            if (!compactOnly) {
+                countdown.setTypeface(AndroidUtilities.bold());
+                countdown.setTextDirection(View.TEXT_DIRECTION_LTR);
+            }
             countdown.setSingleLine(true);
             countdown.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             addView(countdown, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
@@ -152,7 +165,7 @@ public final class PurpleSleepTimerUI {
         @Override
         protected void onDraw(Canvas canvas) {
             final int key = compactOnly ? Theme.key_inappPlayerPerformer
-                    : PurpleSleepTimer.get().mode() == Mode.OFF ? Theme.key_player_time : Theme.key_player_buttonActive;
+                    : PurpleSleepTimer.get().mode() == Mode.OFF ? Theme.key_player_button : Theme.key_player_buttonActive;
             final int color = Theme.getColor(key, provider);
             setIconColor(color);
             countdown.setTextColor(color);
@@ -168,6 +181,7 @@ public final class PurpleSleepTimerUI {
             countdown.setText(timer.mode() == Mode.TIMED ? compact() : "");
             setContentDescription(status(slot));
             if (statusRow != null) statusRow.setText(status(slot));
+            invalidate();
             requestLayout();
         }
 
