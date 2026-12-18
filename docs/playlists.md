@@ -733,7 +733,8 @@ The player’s overflow menu offers **Show only pinned songs** for regular
 chat music. The filter pages through the same pinned-message search as the
 download action, scoped to the current topic or including migrated history.
 It skips other message types, album neighbours and duplicates. An empty
-or failed search keeps the current queue. Closing the sheet cancels a search
+or failed search keeps the current queue and shows a notice on the player
+sheet. Closing the sheet cancels a search
 that is still running.
 
 AudioPlayerAlert searches and displays the filtered queue, even for one pin.

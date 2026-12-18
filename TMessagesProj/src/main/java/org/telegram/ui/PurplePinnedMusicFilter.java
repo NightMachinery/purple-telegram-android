@@ -1,5 +1,7 @@
 package org.telegram.ui;
 
+import android.widget.FrameLayout;
+
 import org.telegram.messenger.DialogObject;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MediaController;
@@ -81,14 +83,10 @@ public final class PurplePinnedMusicFilter {
                 PurpleAccountFiles.Identity owner = PurpleAccountFiles.capture(song.currentAccount);
                 if (owner == null) return;
                 pending = new Search(owner, sheet, update);
-                notice(R.string.PurplePinnedMusicBarSearching);
+                pending.notice(R.string.PurplePinnedMusicBarSearching);
                 pending.page(dialog, 0);
             }
         });
-    }
-
-    private static void notice(int text) {
-        BulletinFactory.global().createSimpleBulletin(R.raw.chats_infotip, LocaleController.getString(text)).show();
     }
 
     private final class Search {
@@ -132,6 +130,11 @@ public final class PurplePinnedMusicFilter {
             }, null, 60000, () -> {
                 if (pending == this) pending = null;
             });
+        }
+
+        void notice(int text) {
+            BulletinFactory.of((FrameLayout) sheet.getContainerView(), sheet.getResourcesProvider())
+                    .createSimpleBulletin(R.raw.chats_infotip, LocaleController.getString(text)).show();
         }
 
         void fail() {
