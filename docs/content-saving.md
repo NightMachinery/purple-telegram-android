@@ -2,8 +2,9 @@
 
 Purple permits user-requested local exports of available received media, even
 when chat or message metadata forbids forwarding or the message has a timer.
-There is no new preference. The client does not alter those metadata fields or
-any outgoing request.
+There is no new preference. The client does not alter those metadata fields.
+Forwarding from such a chat sends copies; see the README's "Forwarding from
+restricted chats".
 
 `PurpleMediaSave` owns chat menu additions, the disappearing-media viewer menu,
 the view-once voice/round-video player menu, and protected audio downloads. On protected messages it replaces only the

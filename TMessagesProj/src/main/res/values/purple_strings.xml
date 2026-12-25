@@ -1459,4 +1459,16 @@
     <string name="PurpleSendVoiceAndText">Send voice and text</string>
     <string name="PurpleVoiceTranscriptAttachment">Voice transcript</string>
     <string name="PurpleVoiceTranscriptSendFailed">Could not send the voice transcript.</string>
+    <string name="PurpleForwardCopiesSent">Forwarding is restricted here, so Purple sends copies.</string>
+    <string name="PurpleForwardCopiesDownloading_one">Downloading %1$d file first.</string>
+    <string name="PurpleForwardCopiesDownloading_other">Downloading %1$d files first.</string>
+    <string name="PurpleForwardCopiesSkipped_one">%1$d message can\'t be copied.</string>
+    <string name="PurpleForwardCopiesSkipped_other">%1$d messages can\'t be copied.</string>
+    <string name="PurpleForwardCopiesNone_one">Forwarding is restricted here, and this message can\'t be copied.</string>
+    <string name="PurpleForwardCopiesNone_other">Forwarding is restricted here, and these messages can\'t be copied.</string>
+    <string name="PurpleForwardCopiesFailed_one">%1$d message was not copied.</string>
+    <string name="PurpleForwardCopiesFailed_other">%1$d messages were not copied.</string>
+    <string name="PurpleForwardCopiesPreview">Sent as copies that start with the sender\'s name</string>
+    <string name="PurpleForwardCopiesPreviewNoNames">Sent as copies without the sender\'s name</string>
+    <string name="PurpleForwardCopiesMenuNote">Forwarding is restricted here. Purple sends a copy instead.</string>
 </resources>

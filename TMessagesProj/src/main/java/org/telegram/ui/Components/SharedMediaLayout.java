@@ -3695,7 +3695,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
         if (forwardItem == null) {
             return;
         }
-        boolean noforwards = profileActivity.getMessagesController().isPeerNoForwards(dialog_id) || hasNoforwardsMessage();
+        boolean noforwards = (profileActivity.getMessagesController().isPeerNoForwards(dialog_id) || hasNoforwardsMessage()) && !org.telegram.messenger.purple.PurpleForwardCopies.anySendable(selectedFiles);
         forwardItem.setAlpha(noforwards ? 0.5f : 1f);
         if (noforwards && forwardItem.getBackground() != null) {
             forwardItem.setBackground(null);
@@ -5202,7 +5202,8 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 cantDeleteMessagesCount = 0;
             }, null, resourcesProvider);
         } else if (id == forward) {
-            if (userInfo != null) {
+            final boolean purpleCopies = org.telegram.messenger.purple.PurpleForwardCopies.anySendable(selectedFiles);
+            if (userInfo != null && !purpleCopies) {
                 if (profileActivity.getMessagesController().isUserNoForwards(userInfo)) {
                     if (fwdRestrictedHint != null) {
                         fwdRestrictedHint.setText(getString(R.string.ForwardsRestrictedInfoUser));
@@ -5211,7 +5212,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                     return;
                 }
             }
-            if (info != null) {
+            if (info != null && !purpleCopies) {
                 TLRPC.Chat chat = profileActivity.getMessagesController().getChat(info.id);
                 if (profileActivity.getMessagesController().isChatNoForwards(chat)) {
                     if (fwdRestrictedHint != null) {
@@ -5222,7 +5223,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                     return;
                 }
             }
-            if (hasNoforwardsMessage()) {
+            if (!purpleCopies && hasNoforwardsMessage()) {
                 if (fwdRestrictedHint != null) {
                     fwdRestrictedHint.setText(getString("ForwardsRestrictedInfoBot", R.string.ForwardsRestrictedInfoBot));
                     fwdRestrictedHint.showForView(v, true);

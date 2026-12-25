@@ -12945,7 +12945,7 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private void openForward(boolean fromActionBar) {
-        if (isPeerNoForwards() || hasSelectedNoforwardsMessage()) {
+        if ((isPeerNoForwards() || hasSelectedNoforwardsMessage()) && (cantForwardMessagesCount != 0 || !org.telegram.messenger.purple.PurpleForwardCopies.anySendable(selectedMessagesIds))) {
             // We should update text if user changed locale without re-opening chat activity
             String str;
             if (isPeerNoForwards()) {
@@ -15178,7 +15178,7 @@ public class ChatActivity extends BaseFragment implements
         if (!checkSlowModeAlert()) {
             return;
         }
-        if ((scheduleDate != 0) == (chatMode == MODE_SCHEDULED)) {
+        if ((scheduleDate != 0) == (chatMode == MODE_SCHEDULED) && !org.telegram.messenger.purple.PurpleForwardCopies.contains(arrayList)) {
             waitingForSendingMessageLoad = true;
             if (chatAdapter != null) {
                 chatAdapter.checkRemoveBotForumRowsStartThreadRow(true);
@@ -20376,7 +20376,7 @@ public class ChatActivity extends BaseFragment implements
                         cantDeleteMessagesCount--;
                     }
                     boolean noforwards = isPeerNoForwards();
-                    if (chatMode == MODE_SCHEDULED || !messageObject.canForwardMessage() || noforwards) {
+                    if (chatMode == MODE_SCHEDULED || !org.telegram.messenger.purple.PurpleForwardCopies.selectable(messageObject, noforwards)) {
                         cantForwardMessagesCount--;
                     } else {
                         canForwardMessagesCount--;
@@ -20413,7 +20413,7 @@ public class ChatActivity extends BaseFragment implements
                         cantDeleteMessagesCount++;
                     }
                     boolean noforwards = isPeerNoForwards();
-                    if (chatMode == MODE_SCHEDULED || !messageObject.canForwardMessage() || noforwards) {
+                    if (chatMode == MODE_SCHEDULED || !org.telegram.messenger.purple.PurpleForwardCopies.selectable(messageObject, noforwards)) {
                         cantForwardMessagesCount++;
                     } else {
                         canForwardMessagesCount++;
@@ -33894,9 +33894,9 @@ public class ChatActivity extends BaseFragment implements
                         } else {
                             str = LocaleController.getString(isChannel ? R.string.ForwardsRestrictedInfoChannel : R.string.ForwardsRestrictedInfoGroup);
                         }
-                        tv.setText(AndroidUtilities.replaceTags(str));
+                        tv.setText(org.telegram.messenger.purple.PurpleForwardCopies.menuNote(message, AndroidUtilities.replaceTags(str)));
                     } else {
-                        tv.setText(LocaleController.getString(R.string.ForwardsRestrictedInfoBot));
+                        tv.setText(org.telegram.messenger.purple.PurpleForwardCopies.menuNote(message, LocaleController.getString(R.string.ForwardsRestrictedInfoBot)));
                     }
                     tv.setMaxWidth(popupLayout.getMeasuredWidth() - AndroidUtilities.dp(38));
 
@@ -47718,7 +47718,7 @@ public class ChatActivity extends BaseFragment implements
                     && (!selectedObject.needDrawBluredPreview() || selectedObject.hasExtendedMediaPreview())
                     && !selectedObject.isLiveLocation()
                     && selectedObject.type != MessageObject.TYPE_PHONE_CALL
-                    && !noforwards && selectedObject.type != MessageObject.TYPE_SHARING_OFFER
+                    && (!noforwards || org.telegram.messenger.purple.PurpleForwardCopies.canCopy(selectedObject)) && selectedObject.type != MessageObject.TYPE_SHARING_OFFER
                     && selectedObject.type != MessageObject.TYPE_GIFT_PREMIUM
                     && selectedObject.type != MessageObject.TYPE_GIFT_OFFER
                     && selectedObject.type != MessageObject.TYPE_COMMUNITY_CHANGED

@@ -1138,6 +1138,19 @@
       "coverage": "Production date ranges, composable rules, forward origins, partial albums, server and admin path selection, and batch isolation."
     },
     {
+      "name": "forward-copies",
+      "driver": "purple/tests/run_forward_copies.sh",
+      "args": [
+        "--output",
+        "{output}"
+      ],
+      "compiles": true,
+      "expects": {
+        "forward-copies:FORWARD_COPIES_CHECKS": 24
+      },
+      "coverage": "Production placement of the sender's name, oversized captions, albums, messages without text, and destinations where extra messages are not allowed. No live transport."
+    },
+    {
       "name": "sleep-timer",
       "driver": "purple/tests/run_sleep_timer.py",
       "args": [

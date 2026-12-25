@@ -2299,8 +2299,8 @@ The existing automatic gallery-save preference also works for regular protected
 chats. Disappearing media still requires an explicit save.
 
 Content screens allow screenshots. Local passcode and payment-screen protection
-keep their separate behavior. Forwarding, server permissions, message timers and
-the deletion of expired source media are unchanged. A save is an explicit export,
+keep their separate behavior. Server permissions, message timers and the
+deletion of expired source media are unchanged. A save is an explicit export,
 not an automatic archive of disappearing messages.
 
 The content policy and export stream live in `PurpleContentPolicy` and
@@ -2312,13 +2312,60 @@ saving. Content-only screenshot hooks are in these viewers, `SecretVoicePlayer`,
 `FileLoader` delegates only the protection-metadata gates for automatic saving.
 See [the content saving notes](docs/content-saving.md) for export details.
 
+## Forwarding from restricted chats
+
+Telegram's server refuses to forward messages out of a chat that restricts
+forwarding, and refuses its media when it is sent again by reference. Purple
+sends **copies** instead: new messages from you with the same text, formatting
+and files.
+
+Forward works as usual, from a selection, a message's menu or a profile's shared
+media. Pick a chat, and Purple says that it is sending copies. Each copy starts
+with the sender's name in bold. **Hide sender's name** in the forward options
+leaves the name out, and **Hide caption** leaves out captions.
+
+What a copy keeps and loses:
+
+- Text keeps its formatting, links and link preview. An album stays an album.
+- Photos, videos, voice messages, round videos, music and files are downloaded
+  if they are not on the phone yet, then uploaded again. The copies go out in
+  the original order, so a large file holds back the ones after it. Closing the
+  app before the last one is on its way drops the copies not sent yet.
+- Stickers are sent from their own set. Stickers, round videos, contacts and
+  places have no caption, so the name goes in a message before them. The same
+  happens when the name would push a text over Telegram's length limit. A caption
+  longer than your account may write follows as a text message.
+- The "Forwarded from" header, the date, replies, reactions and bot buttons are
+  not copied. A live photo is copied as a still photo.
+- Polls, checklists, dice, live locations, paid and disappearing media and
+  stories cannot be copied. They are skipped, and Purple says how many. Formatted
+  articles are copied when they hold no media and your account has Premium.
+- Where each message costs Stars or slow mode applies, Purple sends no extra
+  messages: a name that needs its own message is left out, and media with an
+  oversized caption is skipped.
+
+The name is the one your app shows. For someone in your contacts, that is the
+name you saved, and the people you send the copy to will read it.
+
+Messages in one selection that are not restricted are forwarded normally, in
+their place. The photo viewer and the share button beside a post still follow
+Telegram's own rule.
+
+`PurpleForwardCopies` does the work, and `PurpleForwardCopyPlan` places the name
+and long texts (host suite `forward-copies`). `SendMessagesHelper.sendMessage`
+hands it any forward that holds a restricted message, so every caller is covered
+by one hook. `ChatActivity` and `SharedMediaLayout` ask it whether Forward stays
+enabled, `ChatActivity` also for the menu row and the note under the menu, and
+`MessagePreviewView` for the line that says how the messages will arrive and for
+the Premium rule on hiding the name, which copies do not need.
+
 ## Unrestricted copying and Copy as Markdown
 
 Purple allows local message copying in protected chats. Normal Copy and the new
 Copy as Markdown row are offered for available message text and captions, even
 when stock Telegram hides Copy. Text selection, multi-message copy and code-copy
-controls follow this policy. Forwarding flags and server permissions are not
-rewritten, and this does not reveal content that has not been received.
+controls follow this policy. Server permissions are not rewritten, and this does
+not reveal content that has not been received.
 
 Copy as Markdown exports the visible text, including an album caption or an
 opened transcription, into the plain-text clipboard. Supported Android text spans
@@ -2332,8 +2379,7 @@ ChatActivity adds one menu and one dispatch hook through PurpleChatHooks, with
 small copy/selection policy calls. MessageObject delegates code-copy eligibility,
 and MessagePreviewView allows selection copying in protected previews.
 The exporter and menu logic live in PurpleMarkdown, PurpleMarkdownCopy and
-PurpleCopyPolicy. These copy hooks leave forwarding and screen-capture policy
-unchanged.
+PurpleCopyPolicy. These copy hooks leave screen-capture policy unchanged.
 
 Article Copy as Markdown exports the complete displayed article block tree,
 including closed details, nested/task lists, quote attributions, tables, code,

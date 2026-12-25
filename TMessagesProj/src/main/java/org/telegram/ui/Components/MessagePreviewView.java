@@ -1009,7 +1009,7 @@ public class MessagePreviewView extends FrameLayout {
                 boolean _canHideSenderName = true;
                 if (!UserConfig.getInstance(currentAccount).isPremium()) {
                     for (int i = 0; i < messagePreviewParams.forwardMessages.messages.size(); ++i) {
-                        if (messagePreviewParams.forwardMessages.messages.get(i).type == MessageObject.TYPE_ARTICLE) {
+                        if (messagePreviewParams.forwardMessages.messages.get(i).type == MessageObject.TYPE_ARTICLE && !org.telegram.messenger.purple.PurpleForwardCopies.restricted(messagePreviewParams.forwardMessages.messages.get(i))) {
                             _canHideSenderName = false;
                             break;
                         }
@@ -1301,7 +1301,7 @@ public class MessagePreviewView extends FrameLayout {
                         }
                     }
                 }
-                actionBar.setSubtitle(subtitle, animated);
+                actionBar.setSubtitle(org.telegram.messenger.purple.PurpleForwardCopies.previewSubtitle(messagePreviewParams, subtitle), animated);
             } else if (currentTab == TAB_REPLY) {
                 if (messagePreviewParams.quote != null && messagePreviewParams.replyMessage.hasText) {
                     actionBar.setTitle(LocaleController.getString(R.string.PreviewQuoteUpdate), animated);
