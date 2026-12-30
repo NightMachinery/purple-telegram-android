@@ -913,6 +913,13 @@ Contacts and Playlists navigation. Library, screen lifecycle and edit decisions
 remain in Purple classes. The upstream-hook baseline records these calls and is checked with the host roster.
 
 
+Upstream shows its News tab in place of Contacts, which is where Playlists lives,
+when the `news_feed` app config allows it. `MessagesController.newsFeedAllowed`
+returns early through `PurpleNews`, so upstream's own path for an account without
+News applies everywhere (tabs, Calls tab, channel buttons). At a merge, check
+that every new News entry point still asks `newsFeedAllowed`.
+
+
 ## Playlist native player hooks
 
 MediaController delegates playlist ownership, traversal, stale history suppression,

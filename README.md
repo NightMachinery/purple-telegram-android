@@ -679,6 +679,12 @@ cases. It needs a Gradle 7.5 or later launcher (`GRADLE`, else `gradle` on
 PATH, else the newest wrapper distribution under `~/.gradle`) and JDK 21
 (`GRADLE_JAVA_HOME` overrides it).
 
+### News
+
+Telegram can turn on a News feed for an account from its server. Its tab takes
+the place of **Playlists**, so Purple never offers it. Channels stay in the chat
+list and keep their usual Join and Mute buttons.
+
 ### Passcode keyboard layout
 
 When unlocking with a passcode, Purple checks the text exactly as entered
