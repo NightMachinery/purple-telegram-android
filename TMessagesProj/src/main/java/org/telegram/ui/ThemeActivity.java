@@ -64,6 +64,7 @@ import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.Utilities;
+import org.telegram.messenger.purple.PurpleNightMode;
 import org.telegram.messenger.time.SunDate;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_account;
@@ -199,6 +200,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
     private int automaticHeaderRow;
     private int automaticBrightnessRow;
     private int automaticBrightnessInfoRow;
+    private int purpleFollowSystemRow;
     private int preferedHeaderRow;
     private int newThemeInfoRow;
     private int themeHeaderRow;
@@ -666,6 +668,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         automaticHeaderRow = -1;
         automaticBrightnessRow = -1;
         automaticBrightnessInfoRow = -1;
+        purpleFollowSystemRow = -1;
         textSizeHeaderRow = -1;
         themeHeaderRow = -1;
         bubbleRadiusHeaderRow = -1;
@@ -838,6 +841,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
             } else if (Theme.selectedAutoNightType == Theme.AUTO_NIGHT_TYPE_AUTOMATIC) {
                 automaticHeaderRow = rowCount++;
                 automaticBrightnessRow = rowCount++;
+                if (PurpleNightMode.supported()) purpleFollowSystemRow = rowCount++;
                 automaticBrightnessInfoRow = rowCount++;
             }
             if (Theme.selectedAutoNightType != Theme.AUTO_NIGHT_TYPE_NONE) {
@@ -903,7 +907,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                         if (previousUpdatedType == Theme.AUTO_NIGHT_TYPE_NONE) {
                             listAdapter.notifyItemRangeInserted(start, rowCount - start);
                         } else if (previousUpdatedType == Theme.AUTO_NIGHT_TYPE_AUTOMATIC) {
-                            listAdapter.notifyItemRangeRemoved(start, 3);
+                            listAdapter.notifyItemRangeRemoved(start, PurpleNightMode.adaptiveRows());
                             listAdapter.notifyItemRangeInserted(start, Theme.autoNightScheduleByLocation ? 4 : 5);
                         } else if (previousUpdatedType == Theme.AUTO_NIGHT_TYPE_SYSTEM) {
                             listAdapter.notifyItemRangeInserted(start, Theme.autoNightScheduleByLocation ? 4 : 5);
@@ -913,15 +917,15 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                             listAdapter.notifyItemRangeInserted(start, rowCount - start);
                         } else if (previousUpdatedType == Theme.AUTO_NIGHT_TYPE_SCHEDULED) {
                             listAdapter.notifyItemRangeRemoved(start, Theme.autoNightScheduleByLocation ? 4 : 5);
-                            listAdapter.notifyItemRangeInserted(start, 3);
+                            listAdapter.notifyItemRangeInserted(start, PurpleNightMode.adaptiveRows());
                         } else if (previousUpdatedType == Theme.AUTO_NIGHT_TYPE_SYSTEM) {
-                            listAdapter.notifyItemRangeInserted(start, 3);
+                            listAdapter.notifyItemRangeInserted(start, PurpleNightMode.adaptiveRows());
                         }
                     } else if (Theme.selectedAutoNightType == Theme.AUTO_NIGHT_TYPE_SYSTEM) {
                         if (previousUpdatedType == Theme.AUTO_NIGHT_TYPE_NONE) {
                             listAdapter.notifyItemRangeInserted(start, rowCount - start);
                         } else if (previousUpdatedType == Theme.AUTO_NIGHT_TYPE_AUTOMATIC) {
-                            listAdapter.notifyItemRangeRemoved(start, 3);
+                            listAdapter.notifyItemRangeRemoved(start, PurpleNightMode.adaptiveRows());
                         } else if (previousUpdatedType == Theme.AUTO_NIGHT_TYPE_SCHEDULED) {
                             listAdapter.notifyItemRangeRemoved(start, Theme.autoNightScheduleByLocation ? 4 : 5);
                         }
@@ -1559,6 +1563,8 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 Theme.selectedAutoNightType = Theme.AUTO_NIGHT_TYPE_SYSTEM;
                 updateRows(true);
                 Theme.checkAutoNightThemeConditions();
+            } else if (position == purpleFollowSystemRow) {
+                PurpleNightMode.toggle((TextCheckCell) view);
             } else if (position == scheduleLocationRow) {
                 Theme.autoNightScheduleByLocation = !Theme.autoNightScheduleByLocation;
                 TextCheckCell checkCell = (TextCheckCell) view;
@@ -2708,7 +2714,9 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 }
                 case TYPE_TEXT_CHECK: {
                     TextCheckCell textCheckCell = (TextCheckCell) holder.itemView;
-                    if (position == scheduleLocationRow) {
+                    if (position == purpleFollowSystemRow) {
+                        PurpleNightMode.bind(textCheckCell);
+                    } else if (position == scheduleLocationRow) {
                         textCheckCell.setTextAndCheck(getString("AutoNightLocation", R.string.AutoNightLocation), Theme.autoNightScheduleByLocation, true);
                     } else if (position == enableAnimationsRow) {
                         SharedPreferences preferences = MessagesController.getGlobalMainSettings();
@@ -2871,7 +2879,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 return TYPE_HEADER;
             } else if (position == automaticBrightnessRow) {
                 return TYPE_BRIGHTNESS;
-            } else if (position == scheduleLocationRow || position == sendByEnterRow ||
+            } else if (position == purpleFollowSystemRow || position == scheduleLocationRow || position == sendByEnterRow ||
                     position == raiseToSpeakRow || position == raiseToListenRow || position == pauseOnRecordRow ||
                     position == directShareRow || position == chatBlurRow || position == pauseOnMediaRow || position == nextMediaTapRow || position == sensitiveContentRow) {
                 return TYPE_TEXT_CHECK;

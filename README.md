@@ -679,6 +679,16 @@ cases. It needs a Gradle 7.5 or later launcher (`GRADLE`, else `gradle` on
 PATH, else the newest wrapper distribution under `~/.gradle`) and JDK 21
 (`GRADLE_JAVA_HOME` overrides it).
 
+### Night mode
+
+To follow the phone's dark mode, open **Chat Settings**, tap the words
+**Auto-Night Mode** (not its switch) and choose **System Default**.
+
+**Adaptive** uses the light sensor. Purple adds **Always dark in system dark
+mode** there, on by default: while the phone is in dark mode the night theme
+stays on in bright light too. In light mode the sensor decides as before. The
+choice stays on this device and needs Android 10 or later.
+
 ### News
 
 Telegram can turn on a News feed for an account from its server. Its tab takes

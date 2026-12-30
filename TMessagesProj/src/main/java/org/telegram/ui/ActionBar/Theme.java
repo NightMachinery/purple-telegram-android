@@ -6424,6 +6424,7 @@ public class Theme {
     }
 
     public static void applyDayNightThemeMaybe(boolean night) {
+        night = org.telegram.messenger.purple.PurpleNightMode.night(night); // Purple: see PurpleNightMode#night
         if (previousTheme != null) {
             return;
         }

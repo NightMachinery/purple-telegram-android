@@ -920,6 +920,19 @@ News applies everywhere (tabs, Calls tab, channel buttons). At a merge, check
 that every new News entry point still asks `newsFeedAllowed`.
 
 
+## Auto-night hooks
+
+`Theme.applyDayNightThemeMaybe` passes the requested theme through
+`PurpleNightMode#night`, because the light sensor's delayed switches call it
+directly and not through `needSwitchToTheme`. `LaunchActivity` asks
+`PurpleNightMode#watchesSystem` where it asked for System Default, on resume and
+on a configuration change, and forces the check when the system's mode changed
+(`PurpleNightMode#systemChanged`), because a pending sensor switch would delay it
+by up to 12 seconds. `ThemeActivity` gets one more row in the Adaptive
+section; its four row animations take that section's length from
+`PurpleNightMode#adaptiveRows`.
+
+
 ## Playlist native player hooks
 
 MediaController delegates playlist ownership, traversal, stale history suppression,

@@ -7256,8 +7256,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             onResumeStaticCallback.run();
             onResumeStaticCallback = null;
         }
-        if (Theme.selectedAutoNightType == Theme.AUTO_NIGHT_TYPE_SYSTEM) {
-            Theme.checkAutoNightThemeConditions();
+        if (org.telegram.messenger.purple.PurpleNightMode.watchesSystem()) {
+            Theme.checkAutoNightThemeConditions(org.telegram.messenger.purple.PurpleNightMode.systemChanged());
         }
         LocationController.onAppResumed();
         checkWasMutedByAdmin(true);
@@ -7435,8 +7435,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         if (editorView != null) {
             editorView.onConfigurationChanged();
         }
-        if (Theme.selectedAutoNightType == Theme.AUTO_NIGHT_TYPE_SYSTEM) {
-            Theme.checkAutoNightThemeConditions();
+        if (org.telegram.messenger.purple.PurpleNightMode.watchesSystem()) {
+            Theme.checkAutoNightThemeConditions(org.telegram.messenger.purple.PurpleNightMode.systemChanged());
         }
     }
 

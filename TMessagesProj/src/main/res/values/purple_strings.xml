@@ -1471,4 +1471,6 @@
     <string name="PurpleForwardCopiesPreview">Sent as copies that start with the sender\'s name</string>
     <string name="PurpleForwardCopiesPreviewNoNames">Sent as copies without the sender\'s name</string>
     <string name="PurpleForwardCopiesMenuNote">Forwarding is restricted here. Purple sends a copy instead.</string>
+    <string name="PurpleNightFollowSystem">Always dark in system dark mode</string>
+    <string name="PurpleNightFollowSystemInfo">Keep the night theme on while the phone is in dark mode, even in bright light</string>
 </resources>
